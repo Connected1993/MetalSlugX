@@ -20,6 +20,11 @@ export class Bullet extends Phaser.Physics.Arcade.Sprite {
         // По умолчанию пуля неактивна и невидима
         this.setActive(false);
         this.setVisible(false);
+
+        this.owner = 'neutral';
+        this.damage = 1;
+        this.startX = x;
+        this.maxDistance = 0;
     }
 
     /**
@@ -27,13 +32,23 @@ export class Bullet extends Phaser.Physics.Arcade.Sprite {
      * @param {number} x - стартовая позиция X
      * @param {number} y - стартовая позиция Y
      * @param {number} velocityX - скорость по X
+     * @param {{
+     *   owner?: string,
+     *   damage?: number,
+     *   maxDistance?: number,
+     * }} [options]
      */
-    fire(x, y, velocityX) {
+    fire(x, y, velocityX, options = {}) {
         this.setPosition(x, y);
         this.setActive(true);
         this.setVisible(true);
+        this.body.enable = true;
         this.setTexture('bullet');
-        this.play('bullet-anim');
+        this.owner = options.owner ?? 'neutral';
+        this.damage = options.damage ?? 1;
+        this.startX = x;
+        this.maxDistance = options.maxDistance ?? 0;
+        this.setFlipX(velocityX < 0);
         // Устанавливаем скорость по X для полёта пули
         this.body.setVelocityX(velocityX);
         // Останавливаем движение по Y, чтобы пуля летела прямо
@@ -42,17 +57,29 @@ export class Bullet extends Phaser.Physics.Arcade.Sprite {
         this.body.setAllowGravity(false);
     }
 
+    deactivate() {
+        this.setActive(false);
+        this.setVisible(false);
+        this.body.setVelocity(0, 0);
+        this.body.enable = false;
+    }
+
     /**
      * Вызывается каждый кадр для проверки выхода за экран
      */
     preUpdate(time, delta) {
         super.preUpdate(time, delta);
 
-        // Если пуля вышла за пределы экрана — деактивируем
-        if (this.x < -50 || this.x > this.scene.sys.canvas.width + 50) {
-            this.setActive(false);
-            this.setVisible(false);
-            this.body.setVelocityX(0);
+        if (!this.active) {
+            return;
+        }
+
+        const worldBounds = this.scene.physics.world.bounds;
+        const isOutOfWorld = this.x < worldBounds.x - 50 || this.x > worldBounds.right + 50;
+        const travelledTooFar = this.maxDistance > 0 && Math.abs(this.x - this.startX) >= this.maxDistance;
+
+        if (isOutOfWorld || travelledTooFar) {
+            this.deactivate();
         }
     }
 }

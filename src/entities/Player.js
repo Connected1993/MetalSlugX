@@ -33,6 +33,9 @@ export class Player {
 
         // Направление взгляда: 1 = вправо, -1 = влево
         this.facing = 1;
+        this.hp = PLAYER.MAX_HP;
+        this.isDead = false;
+        this.damageCooldown = 0;
 
         // Состояние прыжка
         this.isJumping = false;
@@ -142,7 +145,11 @@ export class Player {
             const velocity = this.facing === 1 ? 600 : -600;
             const {x, y} = this.getMuzzlePosition();
             // Запускаем пулю из позиции игрока
-            bullet.fire(x, y, velocity);
+            bullet.fire(x, y, velocity, {
+                owner: 'player',
+                damage: 1,
+                maxDistance: PLAYER.BULLET_RANGE,
+            });
         }
     }
 
@@ -153,8 +160,15 @@ export class Player {
      * @param {number} delta - Время с прошлого кадра (мс)
      */
     update(delta) {
+        if (this.isDead) {
+            return;
+        }
+
         const dt = delta / 1000; // Перевод в секунды
         let dx = 0;
+        if (this.damageCooldown > 0) {
+            this.damageCooldown -= dt;
+        }
         // Флаг бега для управления скоростью и анимациями
         this.isRunning = this.keys.shift.isDown ? true : false;
         // Флаг движения для управления анимациями
@@ -257,6 +271,37 @@ export class Player {
         // this.sprite.setTexture(ASSETS.PLAYER_WALK.KEY);
         // this.sprite.play(ANIMATIONS.PLAYER_WALK.KEY, true);
     }
+
+    takeDamage(damage = 1) {
+        if (this.isDead || this.damageCooldown > 0) {
+            return;
+        }
+
+        this.hp -= damage;
+        this.damageCooldown = 0.35;
+        this.sprite.setTint(0xff9999);
+        this.scene.time.delayedCall(120, () => {
+            if (!this.isDead) {
+                this.sprite.clearTint();
+            }
+        });
+
+        if (this.hp <= 0) {
+            this.die();
+        }
+    }
+
+    die() {
+        if (this.isDead) {
+            return;
+        }
+
+        this.isDead = true;
+        this.sprite.setTint(0xaa0000);
+        this.sprite.body.enable = false;
+        this.muzzleDebug.setVisible(false);
+    }
+
     /**
      * Выполняет прыжок
      */

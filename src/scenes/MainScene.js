@@ -10,6 +10,7 @@ import { CameraManager } from '../systems/CameraManager.js';
 import { MapBuilder } from '../systems/MapBuilder.js';
 import { GroundLine } from '../systems/GroundLine.js';
 import { Player } from '../entities/Player.js';
+import { Enemy } from '../entities/Enemy.js';
 import { ASSETS, BACKGROUND, CAMERA, LEVEL1_FRAME_ORDER } from '../config/constants.js';
 import { Bullet } from '../entities/Bullet.js';
 
@@ -26,6 +27,7 @@ export class MainScene extends Phaser.Scene {
         // 1. Собираем карту из фреймов атласа
         const mapBuilder = new MapBuilder(this);
         const map = mapBuilder.build(ASSETS.LEVEL1_BG.KEY, LEVEL1_FRAME_ORDER);
+        this.physics.world.setBounds(0, 0, map.width, map.height);
 
         // const gradientMidY = Math.floor(map.height / 2);
         // this.skyBg = this.add.graphics()
@@ -70,25 +72,26 @@ export class MainScene extends Phaser.Scene {
             this,
             groundData.playerStart.x,
             groundData.playerStart.y,
-            'player1'
+            ASSETS.PLAYER_IDLE.KEY
         );
 
         // Привязываем игрока к линии поверхности
         this.player.setGroundLine(this.groundLine);
 
-        // 5. Настраиваем управление камерой (стрелки)
+        // 5. Создаём группы для пуль
+        this.bullets = this.createBulletGroup();
+        this.enemyBullets = this.createBulletGroup(20);
+
+        // 6. Создаём врагов из данных уровня
+        this.enemySprites = this.physics.add.group();
+        this.enemies = this.createEnemies(groundData.enemies ?? []);
+
+        // 7. Настраиваем управление камерой (стрелки)
         this.cursors = this.input.keyboard.createCursorKeys();
 
-        // 6. Создаём группу для пуль
-        this.bullets = this.physics.add.group({
-            classType: Bullet,
-            // максимальное количество пуль в пуле (для оптимизации)
-            maxSize: 30,
-            // чтобы вызывался preUpdate у пуль
-            runChildUpdate: true,
-            // ключ текстуры для пуль
-            defaultKey: 'bullet',
-        });
+        // 8. Настраиваем боевые overlap'ы
+        this.physics.add.overlap(this.bullets, this.enemySprites, this.handlePlayerBulletHitEnemy, null, this);
+        this.physics.add.overlap(this.enemyBullets, this.player.sprite, this.handleEnemyBulletHitPlayer, null, this);
     }
 
     update(time, delta) {
@@ -105,6 +108,11 @@ export class MainScene extends Phaser.Scene {
 
         // Обновление игрока (WASD движение + привязка к поверхности)
         this.player.update(delta);
+        this.enemies.forEach(enemy => {
+            if (this.shouldUpdateEnemy(enemy)) {
+                enemy.update(delta, this.player);
+            }
+        });
 
         // Камера следит за игроком по X
         this.cameraManager.followX(this.player.x);
@@ -141,5 +149,74 @@ export class MainScene extends Phaser.Scene {
             this.frameText.setText('No animation');
         }
 
+    }
+
+    createBulletGroup(maxSize = 30) {
+        return this.physics.add.group({
+            classType: Bullet,
+            maxSize,
+            runChildUpdate: true,
+            defaultKey: 'bullet',
+        });
+    }
+
+    createEnemies(enemyEntries) {
+        return enemyEntries.map(entry => {
+            const enemy = new Enemy(
+                this,
+                entry.x,
+                this.groundLine.getGroundY(entry.x),
+                'soldier',
+                {
+                    patrolMinX: entry.patrolMinX,
+                    patrolMaxX: entry.patrolMaxX,
+                    hp: entry.hp,
+                    facing: entry.facing,
+                    animationKeys: {
+                        idle: 'soldier-idle',
+                        patrol: 'soldier-patrol',
+                        alert: 'soldier-idle',
+                        attack: 'soldier-idle',
+                        dead: null,
+                    },
+                }
+            );
+
+            enemy.setGroundLine(this.groundLine);
+            enemy.sprite.setData('enemyRef', enemy);
+            enemy.sprite.setData('enemyType', entry.type ?? 'soldier');
+            this.enemySprites.add(enemy.sprite);
+            return enemy;
+        });
+    }
+
+    shouldUpdateEnemy(enemy) {
+        if (enemy.isDead) {
+            return false;
+        }
+
+        const worldView = this.cameraManager.getWorldView();
+        const minActiveX = Math.min(worldView.x, this.player.x) - 240;
+        const maxActiveX = Math.max(worldView.x + worldView.width, this.player.x) + 240;
+        return enemy.x >= minActiveX && enemy.x <= maxActiveX;
+    }
+
+    handlePlayerBulletHitEnemy(bullet, enemySprite) {
+        const enemy = enemySprite.getData('enemyRef');
+        if (!enemy || enemy.isDead || bullet.owner !== 'player') {
+            return;
+        }
+
+        enemy.takeDamage(bullet.damage, this.player);
+        bullet.deactivate();
+    }
+
+    handleEnemyBulletHitPlayer(bullet) {
+        if (bullet.owner !== 'enemy') {
+            return;
+        }
+
+        this.player.takeDamage(bullet.damage);
+        bullet.deactivate();
     }
 }

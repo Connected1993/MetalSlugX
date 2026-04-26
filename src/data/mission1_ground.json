@@ -7,6 +7,32 @@
     "mapWidth": 2651,
     "mapHeight": 264,
     "playerStart": { "x": 50, "y": 248},
+    "enemies": [
+        {
+            "type": "soldier",
+            "x": 320,
+            "patrolMinX": 260,
+            "patrolMaxX": 420,
+            "facing": 1,
+            "hp": 2
+        },
+        {
+            "type": "soldier",
+            "x": 880,
+            "patrolMinX": 760,
+            "patrolMaxX": 980,
+            "facing": -1,
+            "hp": 2
+        },
+        {
+            "type": "soldier",
+            "x": 1380,
+            "patrolMinX": 1290,
+            "patrolMaxX": 1490,
+            "facing": -1,
+            "hp": 3
+        }
+    ],
     "groundLine": [
         { "x":0, "y":248, "_comment": "Левый край - плоская пустыня"},
         { "x":200, "y":248, "_comment": "Ровный участок пустыни"},

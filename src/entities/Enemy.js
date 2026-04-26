@@ -45,10 +45,18 @@ export class Enemy {
         this.target = options.target ?? null;
         this.facing = options.facing === -1 ? -1 : 1;
         this.state = options.state ?? ENEMY_STATES.PATROL;
-        this.hp = options.hp ?? 1;
+        this.hp = options.hp ?? ENEMY.MAX_HP;
         this.moveSpeed = options.moveSpeed ?? ENEMY.MOVE_SPEED;
         this.isDead = false;
         this.groundY = y;
+        this.visionRange = options.visionRange ?? ENEMY.VISION_RANGE;
+        this.attackRange = options.attackRange ?? ENEMY.ATTACK_RANGE;
+        this.targetYTolerance = options.targetYTolerance ?? ENEMY.TARGET_Y_TOLERANCE;
+        this.attackCooldown = 0;
+        this.attackInterval = options.attackCooldown ?? ENEMY.ATTACK_COOLDOWN;
+        this.bulletSpeed = options.bulletSpeed ?? ENEMY.BULLET_SPEED;
+        this.bulletDamage = options.bulletDamage ?? ENEMY.BULLET_DAMAGE;
+        this.bulletRange = options.bulletRange ?? ENEMY.BULLET_RANGE;
 
         const rawPatrolMinX = options.patrolMinX ?? x - 32;
         const rawPatrolMaxX = options.patrolMaxX ?? x + 32;
@@ -100,9 +108,19 @@ export class Enemy {
         }
 
         const dt = delta / 1000;
+        if (this.attackCooldown > 0) {
+            this.attackCooldown -= dt;
+        }
+
+        this.updateState();
 
         if (this.state === ENEMY_STATES.PATROL) {
             this.updatePatrol(dt);
+        } else if (this.state === ENEMY_STATES.ALERT) {
+            this.faceTarget();
+        } else if (this.state === ENEMY_STATES.ATTACK) {
+            this.faceTarget();
+            this.tryAttack();
         }
 
         this.alignToGround();
@@ -112,12 +130,22 @@ export class Enemy {
     /**
      * @param {number} damage
      */
-    takeDamage(damage = 1) {
+    takeDamage(damage = 1, source = null) {
         if (this.isDead) {
             return;
         }
 
+        if (source && typeof source.x === 'number') {
+            this.facing = source.x >= this.sprite.x ? 1 : -1;
+        }
+
         this.hp -= damage;
+        this.sprite.setTint(0xffaaaa);
+        this.scene.time.delayedCall(100, () => {
+            if (!this.isDead) {
+                this.sprite.clearTint();
+            }
+        });
 
         if (this.hp <= 0) {
             this.die();
@@ -133,6 +161,7 @@ export class Enemy {
         this.state = ENEMY_STATES.DEAD;
         this.sprite.body.setVelocity(0, 0);
         this.sprite.body.enable = false;
+        this.sprite.setTint(0x555555);
         this.updateAnimation();
     }
 
@@ -180,6 +209,61 @@ export class Enemy {
         }
 
         this.sprite.x = nextX;
+    }
+
+    updateState() {
+        if (!this.target || this.target.isDead) {
+            this.state = ENEMY_STATES.PATROL;
+            return;
+        }
+
+        const dx = this.target.x - this.sprite.x;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(this.target.y - this.sprite.y);
+
+        if (absY > this.targetYTolerance || absX > this.visionRange) {
+            this.state = ENEMY_STATES.PATROL;
+            return;
+        }
+
+        this.facing = dx >= 0 ? 1 : -1;
+
+        if (absX <= this.attackRange) {
+            this.state = ENEMY_STATES.ATTACK;
+            return;
+        }
+
+        this.state = ENEMY_STATES.ALERT;
+    }
+
+    faceTarget() {
+        if (!this.target) {
+            return;
+        }
+
+        this.facing = this.target.x >= this.sprite.x ? 1 : -1;
+    }
+
+    tryAttack() {
+        if (this.attackCooldown > 0 || !this.scene.enemyBullets) {
+            return;
+        }
+
+        const bullet = this.scene.enemyBullets.get();
+        if (!bullet) {
+            return;
+        }
+
+        const muzzleX = this.sprite.x + this.facing * 18;
+        const muzzleY = this.sprite.y - 18;
+        const velocityX = this.facing * this.bulletSpeed;
+
+        bullet.fire(muzzleX, muzzleY, velocityX, {
+            owner: 'enemy',
+            damage: this.bulletDamage,
+            maxDistance: this.bulletRange,
+        });
+        this.attackCooldown = this.attackInterval;
     }
 
     alignToGround() {
