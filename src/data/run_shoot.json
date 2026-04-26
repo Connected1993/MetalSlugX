@@ -1,0 +1,86 @@
+[
+    {
+        "name": "frame1",
+        "x": 0,
+        "y": 3,
+        "width": 50,
+        "height": 40
+    },
+    {
+        "name": "frame2",
+        "x": 50,
+        "y": 3,
+        "width": 56,
+        "height": 40
+    },
+    {
+        "name": "frame3",
+        "x": 109,
+        "y": 3,
+        "width": 39,
+        "height": 37
+    },
+    {
+        "name": "frame4",
+        "x": 168,
+        "y": 3,
+        "width": 37,
+        "height": 40
+    },
+    {
+        "name": "frame5",
+        "x": 210,
+        "y": 2,
+        "width": 37,
+        "height": 41
+    },
+    {
+        "name": "frame6",
+        "x": 252,
+        "y": 2,
+        "width": 37,
+        "height": 41
+    },
+{
+        "name": "frame7",
+        "x": 293,
+        "y": 3,
+        "width": 38,
+        "height": 40
+    },
+    {
+        "name": "frame8",
+        "x": 333,
+        "y": 3,
+        "width": 37,
+        "height": 40
+    },
+    {
+        "name": "frame9",
+        "x": 372,
+        "y": 3,
+        "width": 36,
+        "height": 37
+    },
+    {
+        "name": "frame10",
+        "x": 413,
+        "y": 2,
+        "width": 32,
+        "height": 40
+    },
+    {
+        "name": "frame11",
+        "x": 449,
+        "y": 1,
+        "width": 32,
+        "height": 41
+    },
+    {
+        "name": "frame12",
+        "x": 486,
+        "y": 0,
+        "width": 32,
+        "height": 42
+    }   
+]

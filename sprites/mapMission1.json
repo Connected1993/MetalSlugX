@@ -1,0 +1,40 @@
+{
+    "frames": {
+        "desert_dunes_far": {
+            "frame": { "x": 0, "y": 56, "w": 1177, "h": 224 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 1177, "h": 224 },
+            "sourceSize": { "w": 1177, "h": 224 }
+        },
+        "village_main": {
+            "frame": { "x": 1177, "y": 15, "w": 689, "h": 264, "x2": 0, "y2": 15 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 689, "h": 264 },
+            "sourceSize": { "w": 689, "h": 264 }
+        },
+        "village_entrance": {
+            "frame": { "x": 1866, "y": 16, "w": 785, "h": 264 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 785, "h": 264 },
+            "sourceSize": { "w": 785, "h": 264 }
+        },
+        "sky": {
+            "frame": { "x": 750, "y": 958, "w": 512, "h": 96 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 512, "h": 96 },
+            "sourceSize": { "w": 512, "h": 96 }
+        }
+    },
+    "meta": {
+        "app": "MetalSlugX",
+        "version": "1.0",
+        "image": "Mission1.png",
+        "format": "RGBA8888",
+        "size": { "w": 2651, "h": 280 },
+        "scale": "1"
+    }
+}

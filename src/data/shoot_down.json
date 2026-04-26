@@ -1,0 +1,12 @@
+[
+{"name":"frame1","x":0,"y":2,"width":50,"height":27},
+{"name":"frame2","x":55,"y":2,"width":51,"height":27},
+{"name":"frame3","x":111,"y":2,"width":37,"height":27},
+{"name":"frame4","x":168,"y":2,"width":52,"height":27},
+{"name":"frame5","x":211,"y":0,"width":37,"height":29},
+{"name":"frame6","x":253,"y":0,"width":37,"height":29},
+{"name":"frame7","x":295,"y":2,"width":37,"height":27},
+{"name":"frame8","x":337,"y":2,"width":34,"height":27},
+{"name":"frame9","x":376,"y":2,"width":33,"height":27},
+{"name":"frame10","x":414,"y":1,"width":32,"height":28}
+]

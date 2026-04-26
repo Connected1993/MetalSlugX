@@ -1,0 +1,135 @@
+[
+    {
+        "name": "sprite1",
+        "x": 526,
+        "y": 0,
+        "width": 39,
+        "height": 38
+    },
+    {
+        "name": "sprite2",
+        "x": 569,
+        "y": 0,
+        "width": 39,
+        "height": 40
+    },
+    {
+        "name": "sprite3",
+        "x": 613,
+        "y": 0,
+        "width": 38,
+        "height": 39
+    },
+    {
+        "name": "sprite4",
+        "x": 656,
+        "y": 0,
+        "width": 39,
+        "height": 40
+    },
+    {
+        "name": "sprite5",
+        "x": 700,
+        "y": 0,
+        "width": 39,
+        "height": 39
+    },
+    {
+        "name": "sprite6",
+        "x": 745,
+        "y": 0,
+        "width": 40,
+        "height": 40
+    },
+    {
+        "name": "sprite7",
+        "x": 0,
+        "y": 1,
+        "width": 35,
+        "height": 37
+    },
+    {
+        "name": "sprite8",
+        "x": 38,
+        "y": 1,
+        "width": 37,
+        "height": 37
+    },
+    {
+        "name": "sprite9",
+        "x": 80,
+        "y": 1,
+        "width": 35,
+        "height": 39
+    },
+    {
+        "name": "sprite10",
+        "x": 120,
+        "y": 1,
+        "width": 36,
+        "height": 39
+    },
+    {
+        "name": "sprite11",
+        "x": 161,
+        "y": 1,
+        "width": 36,
+        "height": 38
+    },
+    {
+        "name": "sprite12",
+        "x": 202,
+        "y": 1,
+        "width": 36,
+        "height": 39
+    },
+    {
+        "name": "sprite13",
+        "x": 243,
+        "y": 1,
+        "width": 36,
+        "height": 40
+    },
+    {
+        "name": "sprite14",
+        "x": 284,
+        "y": 1,
+        "width": 36,
+        "height": 38
+    },
+    {
+        "name": "sprite15",
+        "x": 325,
+        "y": 1,
+        "width": 37,
+        "height": 39
+    },
+    {
+        "name": "sprite16",
+        "x": 366,
+        "y": 1,
+        "width": 36,
+        "height": 38
+    },
+    {
+        "name": "sprite17",
+        "x": 407,
+        "y": 1,
+        "width": 35,
+        "height": 37
+    },
+    {
+        "name": "sprite18",
+        "x": 447,
+        "y": 1,
+        "width": 35,
+        "height": 39
+    },
+    {
+        "name": "sprite19",
+        "x": 487,
+        "y": 1,
+        "width": 35,
+        "height": 39
+    }
+]

@@ -1,0 +1,27 @@
+{
+  "name": "metal-slug-x",
+  "version": "1.0.0",
+  "description": "Metal Slug X style shooter game built with Phaser JS",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [
+    "game",
+    "phaser",
+    "shooter"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "vite": "^7.3.1",
+    "webpack": "^5.88.0",
+    "webpack-cli": "^5.1.0",
+    "webpack-dev-server": "^4.15.0"
+  },
+  "dependencies": {
+    "phaser": "^3.55.2"
+  }
+}

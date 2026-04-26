@@ -1,0 +1,110 @@
+{
+    "_comment": "Расширенный атлас Mission1.png (3963x973). НЕ ИСПОЛЬЗУЕТСЯ в игре — только для справки. Координаты приблизительные, требуют уточнения по пикселям.",
+    "frames": {
+        "desert_dunes_far": {
+            "frame": { "x": 0, "y": 56, "w": 1177, "h": 224 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 1177, "h": 224 },
+            "sourceSize": { "w": 1177, "h": 224 },
+            "_comment": "Дальний план пустыни — дюны. Ряд 1, левая часть."
+        },
+        "village_main": {
+            "frame": { "x": 1177, "y": 15, "w": 689, "h": 264, "x2": 0, "y2": 15 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 689, "h": 264 },
+            "sourceSize": { "w": 689, "h": 264 },
+            "_comment": "Основная часть деревни с домами. Ряд 1, центр."
+        },
+        "village_entrance": {
+            "frame": { "x": 1866, "y": 16, "w": 785, "h": 264 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 785, "h": 264 },
+            "sourceSize": { "w": 785, "h": 264 },
+            "_comment": "Вход в деревню, строения справа. Ряд 1, правая часть."
+        },
+        "desert_sky": {
+            "frame": { "x": 2651, "y": 0, "w": 512, "h": 280 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 512, "h": 280 },
+            "sourceSize": { "w": 512, "h": 280 },
+            "_comment": "Фон неба/задний план пустыни. Ряд 1, дальний правый край."
+        },
+        "village_buildings_row": {
+            "frame": { "x": 3163, "y": 0, "w": 800, "h": 280 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 800, "h": 280 },
+            "sourceSize": { "w": 800, "h": 280 },
+            "_comment": "Здания деревни крупным планом, крыши. Ряд 1, крайний правый."
+        },
+        "desert_ground_tiles": {
+            "frame": { "x": 0, "y": 280, "w": 1200, "h": 120 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 1200, "h": 120 },
+            "sourceSize": { "w": 1200, "h": 120 },
+            "_comment": "Тайлы земли пустыни — камни, песок. Ряд 2, левая часть."
+        },
+        "ui_elements": {
+            "frame": { "x": 1200, "y": 280, "w": 600, "h": 180 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 600, "h": 180 },
+            "sourceSize": { "w": 600, "h": 180 },
+            "_comment": "UI элементы, вывески, таблички. Ряд 2, центр."
+        },
+        "huts_small": {
+            "frame": { "x": 0, "y": 460, "w": 1500, "h": 200 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 1500, "h": 200 },
+            "sourceSize": { "w": 1500, "h": 200 },
+            "_comment": "Маленькие хижины, повторяющийся паттерн. Ряд 3."
+        },
+        "rock_formations": {
+            "frame": { "x": 1500, "y": 460, "w": 1200, "h": 250 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 1200, "h": 250 },
+            "sourceSize": { "w": 1200, "h": 250 },
+            "_comment": "Скальные образования, горы. Ряд 3, правая часть."
+        },
+        "canyon_red": {
+            "frame": { "x": 2700, "y": 460, "w": 800, "h": 250 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 800, "h": 250 },
+            "sourceSize": { "w": 800, "h": 250 },
+            "_comment": "Красный каньон/скалы. Ряд 3, правый край."
+        },
+        "decoration_pillars": {
+            "frame": { "x": 0, "y": 710, "w": 800, "h": 260 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 800, "h": 260 },
+            "sourceSize": { "w": 800, "h": 260 },
+            "_comment": "Декоративные столбы/колонны. Ряд 4, левая часть."
+        },
+        "tent_structures": {
+            "frame": { "x": 3500, "y": 460, "w": 460, "h": 250 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 460, "h": 250 },
+            "sourceSize": { "w": 460, "h": 250 },
+            "_comment": "Палаточные/тентовые структуры. Ряд 3, крайний правый."
+        }
+    },
+    "meta": {
+        "app": "MetalSlugX",
+        "version": "2.0-extended",
+        "image": "Mission1.png",
+        "format": "RGBA8888",
+        "size": { "w": 3963, "h": 973 },
+        "scale": "1",
+        "_note": "Этот атлас содержит приблизительные координаты ВСЕХ видимых зон в Mission1.png. Координаты требуют уточнения. Для использования в игре нужна ручная проверка каждого фрейма."
+    }
+}

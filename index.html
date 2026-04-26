@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Metal Slug X</title>
+        <style>
+        /* Сброс стандартных отступов браузера */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Тело страницы — чёрный фон, без прокрутки */
+        body {
+            background: #000;
+            overflow: hidden;
+        }
+
+        /* Контейнер игры — на весь экран */
+        #game {
+            width: 100vw;
+            height: 100vh;
+        }
+    </style>
+    </head>
+    <body>
+        <div id="game"></div>
+        <script type="module" src="./src/index.js"></script>
+    </body>
+</html>

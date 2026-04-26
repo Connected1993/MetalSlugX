@@ -1,0 +1,228 @@
+/**
+ * Игровые константы
+ * Все магические числа, которые используются в коде, должны быть вынесены сюда
+ */
+
+export const MUZZLE_OFFSETS = {
+    // Смещение от центра игрока до дульного среза пули при стрельбе
+    'idle-shoot': {x:18, y: -22},
+    'walk-shoot': {x: 18, y: -30},
+    'run-shoot': {x: 18, y: -30},   
+    'down-shoot': {x: 18, y: -17},
+    'reload-shoot': {x: 18, y: -22},
+}
+
+export const CAMERA = {
+    // Скорость ручного скроллинга камеры (пикселей за кадр)
+    SCROLL_SPEED: 5
+}
+
+export const BACKGROUND = {
+    CLOUDS_Y: 0,
+    CLOUDS_SCROLL_FACTOR: 0.35,
+    CLOUDS_DEPTH: -5,
+}
+
+export const PLAYER = {
+    // патронов до перезарядки
+    MAX_AMMO: 40,
+    // миллисекунд между выстрелами
+    SHOOT_COOLDOWN: 0.1, 
+    // Начальная X-позиция игрока
+    START_X:50,
+    // Скорость движения игрока (пикселей в секунду)
+    MOVE_SPEED:50,
+    RUN_SPEED: 75,
+    // Начальная скорость прыжка (пиксели в секунду)
+    JUMP_FORCE: 250,
+    // Гравитация (пиксели в секунду²)
+    GRAVITY: 600,
+    // Глубина отрисовки (поверх фона)
+    DEPTH:10,
+    // Точка привязки по X(центр спрайта)
+    ORIGIN_X: 0.5,
+    // Точка привязки по Y(низ спрайта)
+    ORIGIN_Y: 1
+};
+
+export const ENEMY = {
+    // Скорость движения солдата (пикселей в секунду)
+    MOVE_SPEED: 30,
+     // Глубина отрисовки (поверх фона)
+    DEPTH: 10,
+     // Точка привязки по X(центр спрайта)
+    ORIGIN_X: 0.5,
+    // Точка привязки по Y(низ спрайта)
+    ORIGIN_Y: 1
+
+}
+
+export const ANIMATIONS = {
+    // Анимация бездействия (стояния)
+    PLAYER_IDLE: {
+        KEY: 'idle',
+        START_FRAME: 0,
+        END_FRAME: 0,
+        FRAME_RATE: 0,
+        REPEAT: 0
+    },
+    PLAYER_WALK: {
+        KEY: 'walk',
+        START_FRAME: 0,
+        END_FRAME: 3,
+        FRAME_RATE: 6,
+        REPEAT: -1,
+    },
+    PLAYER_IDLE_SHOOT: {
+        KEY: 'idle-shoot',
+        START_FRAME: 0,
+        END_FRAME: 3,
+        FRAME_RATE: 12,
+        REPEAT: -1
+    },
+    PLAYER_DOWN_SHOOT: {
+        KEY: 'down-shoot',
+        START_FRAME: 0,
+        END_FRAME: 2,
+        FRAME_RATE: 6,
+        REPEAT: -1,
+    },
+    PLAYER_WALK_SHOOT: {
+        KEY: 'walk-shoot',
+        START_FRAME: 0,
+        END_FRAME: 2,
+        FRAME_RATE: 6,
+        REPEAT: -1,
+    },
+    PLAYER_RELOAD_SHOOT: {
+        KEY: 'reload-shoot',
+        START_FRAME: 0,
+        END_FRAME: 18,
+        FRAME_RATE: 10,
+        REPEAT: 0,
+    },
+    PLAYER_DOWN: {
+        KEY: 'down',
+        START_FRAME: 0,
+        END_FRAME: 2,
+        FRAME_RATE: 3,
+        REPEAT: 0,          
+    },
+    PLAYER_RUN: {
+        KEY: 'run',
+        START_FRAME: 0,
+        END_FRAME: 10,
+        FRAME_RATE: 10,
+        REPEAT: -1,
+    },
+    PLAYER_RUN_SHOOT: {
+        KEY: 'run-shoot',
+        START_FRAME: 0,
+        END_FRAME: 3,  
+        FRAME_RATE: 9,   
+        REPEAT: -1,
+    },
+    PLAYER_JUMP: {
+        KEY: 'jump',
+        START_FRAME: 0,
+        END_FRAME: 4,
+        FRAME_RATE: 10,
+        REPEAT: 0,     
+    },
+}
+
+export const ENEMY_ASSETS = {
+    SOLDIER: {
+        KEY: 'soldier',
+        IMAGE: 'solder_run.png',
+        FRAME_WIDTH: 32,
+        FRAME_HEIGHT: 32
+    }
+}
+
+export const ASSETS = {
+    LEVEL1_BG: {
+        KEY: 'level1_bg',
+        IMAGE: 'sprites/Mission1.png',
+        // координаты для  фона
+        JSON: 'sprites/mapMission1.json'
+    },
+    BULLET: {
+        KEY: 'bullet',
+        PATH: '/sprites/assets/',
+        IMAGE: 'bullet.png',
+        FRAME_WIDTH: 22,
+        FRAME_HEIGHT: 4
+    },
+    CLOUDS: {
+        KEY: 'clouds',
+        PATH: '/sprites/assets/',
+        IMAGE: 'clouds2.png',
+    },
+    PLAYER_IDLE:{
+        KEY: 'player',
+        IMAGE: 'full_body.png',
+        FRAME_WIDTH: 33.75,
+        FRAME_HEIGHT: 37
+    },
+    PLAYER_JUMP: {
+        KEY: 'player-jump',
+        IMAGE: 'jump.png',
+        FRAME_WIDTH: 34,
+        FRAME_HEIGHT: 48
+    },
+    PLAYER_WALK: {
+        KEY: 'player-walk',
+        IMAGE: 'walk.png',
+        FRAME_WIDTH: 34,
+        FRAME_HEIGHT: 40
+    },
+    PLAYER_IDLE_SHOOT: {
+        KEY: 'player-idle-shoot',
+        IMAGE: 'shoot_idle.png',
+        SPRITE_MAP: 'shoot_idle.json',
+    },
+    PLAYER_DOWN_SHOOT: {
+        KEY: 'player-down-shoot',
+        IMAGE: 'down_shoot.png',
+        SPRITE_MAP: 'shoot_down.json',
+    },
+    PLAYER_WALK_SHOOT: {
+        KEY: 'player-walk-shoot',
+        IMAGE: 'walk_shoot.png',
+        FRAME_WIDTH: 54,
+        FRAME_HEIGHT: 41,
+    },
+    PLAYER_RELOAD_SHOOT: {
+        KEY: 'player-reload-shoot',
+        IMAGE: 'walk_reload.png',
+        SPRITE_MAP: 'walk_reload.json',
+    },
+    PLAYER_RUN: {
+        KEY: 'player-run',
+        IMAGE: 'run.png',
+        FRAME_WIDTH: 40,
+        FRAME_HEIGHT: 41
+    },
+    PLAYER_RUN_SHOOT: {
+        KEY: 'player-run-shoot',
+        IMAGE: 'run_shoot.png',
+        SPRITE_MAP: 'run_shoot.json',
+    },
+    PLAYER_DOWN: {
+        KEY: 'player-down',
+        IMAGE: 'down.png',
+        FRAME_WIDTH: 36,
+        FRAME_HEIGHT: 28,
+    },
+    GROUND_DATA:{
+        MISSION1: 'src/data/mission1_ground.json'
+    }
+};
+
+// Порядок фреймов фона мисси 1 (слева на право)
+export const LEVEL1_FRAME_ORDER = [
+    'desert_dunes_far',
+    'village_main',
+    'village_entrance'
+];
