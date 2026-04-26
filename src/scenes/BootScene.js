@@ -6,7 +6,7 @@
  */
 
 import Phaser from 'phaser';
-import { ASSETS, PLAYER } from '../config/constants.js';
+import { ASSETS, ENEMY_ASSETS, ENEMY_ANIMATIONS } from '../config/constants.js';
 
 export class BootScene extends Phaser.Scene {
     constructor() {
@@ -21,57 +21,90 @@ export class BootScene extends Phaser.Scene {
             ASSETS.LEVEL1_BG.JSON
         );
 
-        // Загружаем спрайтшиты
-        const spriteSheetKeys = [...Object.values(ASSETS)]
-        const PATH = '/sprites/player1/';
         const PATH_ATLAS_MAP = 'src/data/';
-        spriteSheetKeys.forEach(ASSET => {
-            if (ASSET.SPRITE_MAP) {
-                // Спрайтмап — загружаем картинку и JSON отдельно
-                this.load.image(ASSET.KEY, PATH + ASSET.IMAGE);
-                this.load.json(ASSET.KEY + '-map', PATH_ATLAS_MAP + ASSET.SPRITE_MAP);
-                console.log(`Загружен спрайтмап: ${ASSET.KEY}`);
-            } else if (ASSET.FRAME_WIDTH && ASSET.FRAME_HEIGHT) {
-
-                const isPath = ASSET.PATH ? ASSET.PATH : PATH;
-
-                // Спрайтшит с равномерной сеткой
-                this.load.spritesheet(
-                    ASSET.KEY,
-                    isPath + ASSET.IMAGE,
-                    {
-                        frameWidth: ASSET.FRAME_WIDTH,
-                        frameHeight: ASSET.FRAME_HEIGHT,
-                    }
-                );
-                console.log(`Загружен спрайтшит: ${ASSET.KEY}`);
-            } else if (ASSET.IMAGE && !ASSET.JSON) {
-                const isPath = ASSET.PATH ? ASSET.PATH : PATH;
-                this.load.image(ASSET.KEY, isPath + ASSET.IMAGE);
-                console.log(`Загружено изображение: ${ASSET.KEY}`);
-            }
-        })
+        this.loadAssetCollection(ASSETS, PATH_ATLAS_MAP);
+        this.loadAssetCollection(ENEMY_ASSETS, PATH_ATLAS_MAP);
         
         // Данные линии поверхности миссии 1
         this.load.json('mission1-ground', ASSETS.GROUND_DATA.MISSION1);
     }
 
     create() {
-        // Конвертируем спрайтмапы в кадры текстуры
-        Object.values(ASSETS).forEach(ASSET => {
-            if (ASSET.SPRITE_MAP) {
-                const mapData = this.cache.json.get(ASSET.KEY + '-map');
-                const texture = this.textures.get(ASSET.KEY);
-                if (mapData && texture) {
-                    mapData.forEach((sprite, index) => {
-                        texture.add(index, 0, sprite.x, sprite.y, sprite.width, sprite.height);
-                    });
-                    console.log(`Создано ${mapData.length} кадров для ${ASSET.KEY}`);
-                }
-            }
-        });
+        this.addSpriteMapFrames(ASSETS);
+        this.addSpriteMapFrames(ENEMY_ASSETS);
+        this.createEnemyAnimations();
 
         // Все ресурсы загружены — переход в основную сцену
         this.scene.start('MainScene');
+    }
+
+    loadAssetCollection(assetCollection, atlasMapPath) {
+        const defaultPath = '/sprites/player1/';
+
+        Object.values(assetCollection).forEach(asset => {
+            if (asset.SPRITE_MAP) {
+                this.load.image(asset.KEY, defaultPath + asset.IMAGE);
+                this.load.json(asset.KEY + '-map', atlasMapPath + asset.SPRITE_MAP);
+                console.log(`Загружен спрайтмап: ${asset.KEY}`);
+                return;
+            }
+
+            if (asset.FRAME_WIDTH && asset.FRAME_HEIGHT) {
+                const assetPath = asset.PATH ? asset.PATH : defaultPath;
+
+                this.load.spritesheet(
+                    asset.KEY,
+                    assetPath + asset.IMAGE,
+                    {
+                        frameWidth: asset.FRAME_WIDTH,
+                        frameHeight: asset.FRAME_HEIGHT,
+                    }
+                );
+                console.log(`Загружен спрайтшит: ${asset.KEY}`);
+                return;
+            }
+
+            if (asset.IMAGE && !asset.JSON) {
+                const assetPath = asset.PATH ? asset.PATH : defaultPath;
+                this.load.image(asset.KEY, assetPath + asset.IMAGE);
+                console.log(`Загружено изображение: ${asset.KEY}`);
+            }
+        });
+    }
+
+    addSpriteMapFrames(assetCollection) {
+        Object.values(assetCollection).forEach(asset => {
+            if (!asset.SPRITE_MAP) {
+                return;
+            }
+
+            const mapData = this.cache.json.get(asset.KEY + '-map');
+            const texture = this.textures.get(asset.KEY);
+
+            if (mapData && texture) {
+                mapData.forEach((sprite, index) => {
+                    texture.add(index, 0, sprite.x, sprite.y, sprite.width, sprite.height);
+                });
+                console.log(`Создано ${mapData.length} кадров для ${asset.KEY}`);
+            }
+        });
+    }
+
+    createEnemyAnimations() {
+        Object.values(ENEMY_ANIMATIONS).forEach(animation => {
+            if (this.anims.exists(animation.KEY)) {
+                return;
+            }
+
+            this.anims.create({
+                key: animation.KEY,
+                frames: this.anims.generateFrameNumbers(animation.TEXTURE_KEY, {
+                    start: animation.START_FRAME,
+                    end: animation.END_FRAME,
+                }),
+                frameRate: animation.FRAME_RATE,
+                repeat: animation.REPEAT,
+            });
+        });
     }
 }

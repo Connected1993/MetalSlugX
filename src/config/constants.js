@@ -134,10 +134,37 @@ export const ANIMATIONS = {
 export const ENEMY_ASSETS = {
     SOLDIER: {
         KEY: 'soldier',
+        PATH: '/sprites/solder/',
         IMAGE: 'solder_run.png',
-        FRAME_WIDTH: 32,
-        FRAME_HEIGHT: 32
+        FRAME_WIDTH: 36,
+        FRAME_HEIGHT: 37
+    },
+    SOLDIER_IDLE: {
+        KEY: 'soldier-stop',
+        PATH: '/sprites/solder/',
+        IMAGE: 'solder_stop.png',
+        FRAME_WIDTH: 42,
+        FRAME_HEIGHT: 38
     }
+}
+
+export const ENEMY_ANIMATIONS = {
+    SOLDIER_IDLE: {
+        KEY: 'soldier-idle',
+        TEXTURE_KEY: ENEMY_ASSETS.SOLDIER_IDLE.KEY,
+        START_FRAME: 0,
+        END_FRAME: 1,
+        FRAME_RATE: 3,
+        REPEAT: -1,
+    },
+    SOLDIER_PATROL: {
+        KEY: 'soldier-patrol',
+        TEXTURE_KEY: ENEMY_ASSETS.SOLDIER.KEY,
+        START_FRAME: 0,
+        END_FRAME: 13,
+        FRAME_RATE: 10,
+        REPEAT: -1,
+    },
 }
 
 export const ASSETS = {
