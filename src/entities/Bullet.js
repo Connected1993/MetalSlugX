@@ -20,6 +20,7 @@ export class Bullet extends Phaser.Physics.Arcade.Sprite {
         // По умолчанию пуля неактивна и невидима
         this.setActive(false);
         this.setVisible(false);
+        this.body.setSize(28, 10, true);
 
         this.owner = 'neutral';
         this.damage = 1;
@@ -49,6 +50,7 @@ export class Bullet extends Phaser.Physics.Arcade.Sprite {
         this.startX = x;
         this.maxDistance = options.maxDistance ?? 0;
         this.setFlipX(velocityX < 0);
+        this.body.setSize(28, 10, true);
         // Устанавливаем скорость по X для полёта пули
         this.body.setVelocityX(velocityX);
         // Останавливаем движение по Y, чтобы пуля летела прямо

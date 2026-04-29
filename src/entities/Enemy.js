@@ -51,6 +51,8 @@ export class Enemy {
         this.groundY = y;
         this.visionRange = options.visionRange ?? ENEMY.VISION_RANGE;
         this.attackRange = options.attackRange ?? ENEMY.ATTACK_RANGE;
+        this.attackExitBuffer = options.attackExitBuffer ?? ENEMY.ATTACK_EXIT_BUFFER;
+        this.visionExitBuffer = options.visionExitBuffer ?? ENEMY.VISION_EXIT_BUFFER;
         this.targetYTolerance = options.targetYTolerance ?? ENEMY.TARGET_Y_TOLERANCE;
         this.attackCooldown = 0;
         this.attackInterval = options.attackCooldown ?? ENEMY.ATTACK_COOLDOWN;
@@ -77,6 +79,7 @@ export class Enemy {
             .setDepth(ENEMY.DEPTH);
 
         this.sprite.body.setAllowGravity(false);
+        this.sprite.body.setSize(26, 36, true);
     }
 
     /**
@@ -220,6 +223,25 @@ export class Enemy {
         const dx = this.target.x - this.sprite.x;
         const absX = Math.abs(dx);
         const absY = Math.abs(this.target.y - this.sprite.y);
+        const loseSightRange = this.visionRange + this.visionExitBuffer;
+        const leaveAttackRange = this.attackRange + this.attackExitBuffer;
+
+        if (this.state === ENEMY_STATES.ATTACK) {
+            if (absY <= this.targetYTolerance && absX <= leaveAttackRange) {
+                this.facing = dx >= 0 ? 1 : -1;
+                return;
+            }
+        }
+
+        if (this.state === ENEMY_STATES.ALERT) {
+            if (absY <= this.targetYTolerance && absX <= loseSightRange) {
+                this.facing = dx >= 0 ? 1 : -1;
+                if (absX <= this.attackRange) {
+                    this.state = ENEMY_STATES.ATTACK;
+                }
+                return;
+            }
+        }
 
         if (absY > this.targetYTolerance || absX > this.visionRange) {
             this.state = ENEMY_STATES.PATROL;

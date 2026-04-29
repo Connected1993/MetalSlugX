@@ -58,6 +58,10 @@ export const ENEMY = {
     VISION_RANGE: 260,
     // Радиус атаки по X
     ATTACK_RANGE: 170,
+    // Запас дистанции перед выходом из attack
+    ATTACK_EXIT_BUFFER: 26,
+    // Запас дистанции перед выходом из alert
+    VISION_EXIT_BUFFER: 60,
     // Допустимая разница по Y при поиске цели
     TARGET_Y_TOLERANCE: 80,
     // Пауза между выстрелами
@@ -158,23 +162,16 @@ export const ENEMY_ASSETS = {
         IMAGE: 'solder_run.png',
         FRAME_WIDTH: 36,
         FRAME_HEIGHT: 37
-    },
-    SOLDIER_IDLE: {
-        KEY: 'soldier-stop',
-        PATH: '/sprites/solder/',
-        IMAGE: 'solder_stop.png',
-        FRAME_WIDTH: 42,
-        FRAME_HEIGHT: 38
     }
 }
 
 export const ENEMY_ANIMATIONS = {
     SOLDIER_IDLE: {
         KEY: 'soldier-idle',
-        TEXTURE_KEY: ENEMY_ASSETS.SOLDIER_IDLE.KEY,
+        TEXTURE_KEY: ENEMY_ASSETS.SOLDIER.KEY,
         START_FRAME: 0,
-        END_FRAME: 1,
-        FRAME_RATE: 3,
+        END_FRAME: 0,
+        FRAME_RATE: 0,
         REPEAT: -1,
     },
     SOLDIER_PATROL: {

@@ -57,6 +57,7 @@ export class Player {
 
         // Отключаем гравитацию — Y управляется через groundLine
         this.sprite.body.setAllowGravity(false);
+        this.sprite.body.setSize(24, 36, true);
 
         // Глубина отрисовки (поверх фона)
         this.sprite.setDepth(PLAYER.DEPTH);

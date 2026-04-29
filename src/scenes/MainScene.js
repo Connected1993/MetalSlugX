@@ -90,7 +90,6 @@ export class MainScene extends Phaser.Scene {
         this.cursors = this.input.keyboard.createCursorKeys();
 
         // 8. Настраиваем боевые overlap'ы
-        this.physics.add.overlap(this.bullets, this.enemySprites, this.handlePlayerBulletHitEnemy, null, this);
         this.physics.add.overlap(this.enemyBullets, this.player.sprite, this.handleEnemyBulletHitPlayer, null, this);
     }
 
@@ -175,8 +174,8 @@ export class MainScene extends Phaser.Scene {
                     animationKeys: {
                         idle: 'soldier-idle',
                         patrol: 'soldier-patrol',
-                        alert: 'soldier-idle',
-                        attack: 'soldier-idle',
+                        alert: 'soldier-patrol',
+                        attack: 'soldier-patrol',
                         dead: null,
                     },
                 }
@@ -186,6 +185,7 @@ export class MainScene extends Phaser.Scene {
             enemy.sprite.setData('enemyRef', enemy);
             enemy.sprite.setData('enemyType', entry.type ?? 'soldier');
             this.enemySprites.add(enemy.sprite);
+            this.physics.add.overlap(this.bullets, enemy.sprite, this.handlePlayerBulletHitEnemy, null, this);
             return enemy;
         });
     }
