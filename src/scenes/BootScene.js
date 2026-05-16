@@ -14,18 +14,15 @@ export class BootScene extends Phaser.Scene {
     }
 
     preload() {
-        // Атлас фонов миссии 1
         this.load.atlas(
             ASSETS.LEVEL1_BG.KEY,
             ASSETS.LEVEL1_BG.IMAGE,
             ASSETS.LEVEL1_BG.JSON
         );
 
-        const PATH_ATLAS_MAP = 'src/data/';
-        this.loadAssetCollection(ASSETS, PATH_ATLAS_MAP);
-        this.loadAssetCollection(ENEMY_ASSETS, PATH_ATLAS_MAP);
-        
-        // Данные линии поверхности миссии 1
+        const atlasMapPath = 'src/data/';
+        this.loadAssetCollection(ASSETS, atlasMapPath);
+        this.loadAssetCollection(ENEMY_ASSETS, atlasMapPath);
         this.load.json('mission1-ground', ASSETS.GROUND_DATA.MISSION1);
     }
 
@@ -33,8 +30,6 @@ export class BootScene extends Phaser.Scene {
         this.addSpriteMapFrames(ASSETS);
         this.addSpriteMapFrames(ENEMY_ASSETS);
         this.createEnemyAnimations();
-
-        // Все ресурсы загружены — переход в основную сцену
         this.scene.start('MainScene');
     }
 
@@ -42,32 +37,24 @@ export class BootScene extends Phaser.Scene {
         const defaultPath = '/sprites/player1/';
 
         Object.values(assetCollection).forEach(asset => {
+            const assetPath = asset.PATH ? asset.PATH : defaultPath;
+
             if (asset.SPRITE_MAP) {
-                this.load.image(asset.KEY, defaultPath + asset.IMAGE);
-                this.load.json(asset.KEY + '-map', atlasMapPath + asset.SPRITE_MAP);
-                console.log(`Загружен спрайтмап: ${asset.KEY}`);
+                this.load.image(asset.KEY, assetPath + asset.IMAGE);
+                this.load.json(`${asset.KEY}-map`, atlasMapPath + asset.SPRITE_MAP);
                 return;
             }
 
             if (asset.FRAME_WIDTH && asset.FRAME_HEIGHT) {
-                const assetPath = asset.PATH ? asset.PATH : defaultPath;
-
-                this.load.spritesheet(
-                    asset.KEY,
-                    assetPath + asset.IMAGE,
-                    {
-                        frameWidth: asset.FRAME_WIDTH,
-                        frameHeight: asset.FRAME_HEIGHT,
-                    }
-                );
-                console.log(`Загружен спрайтшит: ${asset.KEY}`);
+                this.load.spritesheet(asset.KEY, assetPath + asset.IMAGE, {
+                    frameWidth: asset.FRAME_WIDTH,
+                    frameHeight: asset.FRAME_HEIGHT,
+                });
                 return;
             }
 
             if (asset.IMAGE && !asset.JSON) {
-                const assetPath = asset.PATH ? asset.PATH : defaultPath;
                 this.load.image(asset.KEY, assetPath + asset.IMAGE);
-                console.log(`Загружено изображение: ${asset.KEY}`);
             }
         });
     }
@@ -78,15 +65,16 @@ export class BootScene extends Phaser.Scene {
                 return;
             }
 
-            const mapData = this.cache.json.get(asset.KEY + '-map');
+            const mapData = this.cache.json.get(`${asset.KEY}-map`);
             const texture = this.textures.get(asset.KEY);
 
-            if (mapData && texture) {
-                mapData.forEach((sprite, index) => {
-                    texture.add(index, 0, sprite.x, sprite.y, sprite.width, sprite.height);
-                });
-                console.log(`Создано ${mapData.length} кадров для ${asset.KEY}`);
+            if (!mapData || !texture) {
+                return;
             }
+
+            mapData.forEach((sprite, index) => {
+                texture.add(index, 0, sprite.x, sprite.y, sprite.width, sprite.height);
+            });
         });
     }
 
@@ -96,12 +84,14 @@ export class BootScene extends Phaser.Scene {
                 return;
             }
 
+            const frames = [];
+            for (let frame = animation.START_FRAME; frame <= animation.END_FRAME; frame++) {
+                frames.push({ key: animation.TEXTURE_KEY, frame });
+            }
+
             this.anims.create({
                 key: animation.KEY,
-                frames: this.anims.generateFrameNumbers(animation.TEXTURE_KEY, {
-                    start: animation.START_FRAME,
-                    end: animation.END_FRAME,
-                }),
+                frames,
                 frameRate: animation.FRAME_RATE,
                 repeat: animation.REPEAT,
             });

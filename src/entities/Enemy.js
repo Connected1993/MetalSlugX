@@ -38,6 +38,7 @@ export class Enemy {
     constructor(scene, x, y, spriteKey, options = {}) {
         this.scene = scene;
         this.spriteKey = spriteKey;
+        this.worldX = x;
         // Ссылка на систему линии поверхности для получения Y-позиции врага в зависимости от X-позиции
         /** @type {import('../systems/GroundLine.js').GroundLine|null} */
         this.groundLine = null;
@@ -47,6 +48,16 @@ export class Enemy {
         this.facing = options.facing === -1 ? -1 : 1;
         // Текущее состояние врага (idle, patrol, alert, attack, dead)
         this.state = options.state ?? ENEMY_STATES.PATROL;
+        this.stateElapsed = 0;
+        this.attackAnimTimer = 0;
+        this.patrolWaitTimer = 0;
+        this.patrolWaitDuration = options.patrolWaitDuration ?? ENEMY.PATROL_WAIT_DURATION;
+        this.debugEnabled = false;
+        this.debugId = null;
+        this.debugText = null;
+        this.debugStateChanges = 0;
+        this.debugAnimationChanges = 0;
+        this.lastAnimationKey = null;
         // Текущее здоровье врага
         this.hp = options.hp ?? ENEMY.MAX_HP;
         // Скорость движения врага (пикселей в секунду)
@@ -55,6 +66,8 @@ export class Enemy {
         this.isDead = false;
         // Текущая Y-позиция врага, которая будет обновляться в зависимости от линии поверхности
         this.groundY = y;
+        // Смещение между нижней границей кадра и точкой опоры ног.
+        this.groundOffsetY = options.groundOffsetY ?? ENEMY.GROUND_OFFSET_Y;
         // Радиус обнаружения игрока по X
         this.visionRange = options.visionRange ?? ENEMY.VISION_RANGE;
         // Радиус атаки врага по X
@@ -95,8 +108,7 @@ export class Enemy {
             .setOrigin(ENEMY.ORIGIN_X, ENEMY.ORIGIN_Y)
             .setDepth(ENEMY.DEPTH);
         // Отключаем гравитацию для врага, так как его Y-позиция будет управляться вручную в зависимости от линии поверхности
-        this.sprite.body.setAllowGravity(false);
-        this.sprite.body.setSize(26, 36, true);
+        this.configurePhysicsBody();
     }
 
     /**
@@ -106,6 +118,7 @@ export class Enemy {
     setGroundLine(groundLine) {
         this.groundLine = groundLine;
         this.alignToGround();
+        this.updateAnimation();
     }
 
     /**
@@ -133,15 +146,17 @@ export class Enemy {
         if (this.attackCooldown > 0) {
             this.attackCooldown -= dt;
         }
+        if (this.attackAnimTimer > 0) {
+            this.attackAnimTimer -= dt;
+        }
         // Обновляем состояние врага в зависимости от положения цели
-        this.updateState();
+        this.updateState(dt);
         // Выполняем действия в зависимости от текущего состояния
         if (this.state === ENEMY_STATES.PATROL) {
             // В режиме патруля враг перемещается между patrolMinX и patrolMaxX
             this.updatePatrol(dt);
         } else if (this.state === ENEMY_STATES.ALERT) {
-            // В режиме тревоги враг смотрит в сторону цели, но не двигается
-            this.faceTarget();
+            this.updateChase(dt);
         } else if (this.state === ENEMY_STATES.ATTACK) {
             // В режиме атаки враг смотрит в сторону цели и пытается атаковать
             this.faceTarget();
@@ -151,6 +166,7 @@ export class Enemy {
         this.alignToGround();
         // Обновляем анимацию в зависимости от состояния
         this.updateAnimation();
+        this.updateDebugOverlay();
     }
 
     /**
@@ -198,7 +214,7 @@ export class Enemy {
     }
 
     updateAnimation() {
-        this.sprite.setFlipX(this.facing < 0);
+        this.sprite.setFlipX(this.facing > 0);
 
         // Выбираем анимацию в зависимости от текущего состояния врага
         const animationKey = this.getAnimationKeyForState();
@@ -208,13 +224,14 @@ export class Enemy {
         // Если текущая анимация уже играет, не перезапускаем её
         const currentAnim = this.sprite.anims.currentAnim;
         if (!currentAnim || currentAnim.key !== animationKey) {
+            this.logAnimationChange(currentAnim ? currentAnim.key : null, animationKey);
             this.sprite.play(animationKey, true);
         }
     }
 
     /** @returns {number} */
     get x() {
-        return this.sprite.x;
+        return this.worldX;
     }
 
     /** @returns {number} */
@@ -228,14 +245,21 @@ export class Enemy {
             return;
         }
 
-        let nextX = this.sprite.x + this.moveSpeed * this.facing * dt;
+        if (this.patrolWaitTimer > 0) {
+            this.patrolWaitTimer = Math.max(0, this.patrolWaitTimer - dt);
+            return;
+        }
+
+        let nextX = this.worldX + this.moveSpeed * this.facing * dt;
 
         if (nextX <= this.patrolMinX) {
             nextX = this.patrolMinX;
             this.facing = 1;
+            this.patrolWaitTimer = this.patrolWaitDuration;
         } else if (nextX >= this.patrolMaxX) {
             nextX = this.patrolMaxX;
             this.facing = -1;
+            this.patrolWaitTimer = this.patrolWaitDuration;
         }
 
         if (this.groundLine) {
@@ -243,52 +267,83 @@ export class Enemy {
             nextX = this.groundLine.clampX(nextX);
         }
 
-        this.sprite.x = nextX;
+        this.setWorldX(nextX);
     }
 
-    updateState() {
-        // Если нет цели или цель мертва, враг возвращается в режим патруля
-        if (!this.target || this.target.isDead) {
-            this.state = ENEMY_STATES.PATROL;
+    updateChase(dt) {
+        if (!this.target) {
             return;
         }
 
-        const dx = this.target.x - this.sprite.x;
-        const absX = Math.abs(dx);
-        const absY = Math.abs(this.target.y - this.sprite.y);
-        // В режиме атаки враг продолжает атаковать, пока цель не выйдет за пределы attackRange + buffer
-        const loseSightRange = this.visionRange + this.visionExitBuffer;
-        const leaveAttackRange = this.attackRange + this.attackExitBuffer;
-        if (this.state === ENEMY_STATES.ATTACK) {
-            if (absY <= this.targetYTolerance && absX <= leaveAttackRange) {
-                this.facing = dx >= 0 ? 1 : -1;
-                return;
-            }
+        this.facing = this.target.x >= this.worldX ? 1 : -1;
+        let nextX = this.worldX + this.moveSpeed * this.facing * dt;
+
+        if (this.groundLine) {
+            nextX = this.groundLine.clampX(nextX);
         }
 
-        if (this.state === ENEMY_STATES.ALERT) {
-            if (absY <= this.targetYTolerance && absX <= loseSightRange) {
-                this.facing = dx >= 0 ? 1 : -1;
-                if (absX <= this.attackRange) {
-                    this.state = ENEMY_STATES.ATTACK;
-                }
-                return;
-            }
+        this.setWorldX(nextX);
+    }
+
+    updateState(dt = 0) {
+        this.stateElapsed += dt;
+
+        // Если нет цели или цель мертва, враг возвращается в режим патруля
+        if (!this.target || this.target.isDead) {
+            this.setState(ENEMY_STATES.PATROL);
+            return;
         }
-        // Если цель находится выше допустимого по Y или дальше, чем радиус обнаружения, враг возвращается в режим патруля
-        if (absY > this.targetYTolerance || absX > this.visionRange) {
-            this.state = ENEMY_STATES.PATROL;
+
+        const dx = this.target.x - this.worldX;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(this.target.y - this.sprite.y);
+        const loseSightRange = this.visionRange + this.visionExitBuffer;
+        const leaveAttackRange = this.attackRange + this.attackExitBuffer;
+        const hasLineOfSight = absY <= this.targetYTolerance && absX <= loseSightRange;
+        const isInAttackWindow = absY <= this.targetYTolerance && absX <= leaveAttackRange;
+
+        if (!hasLineOfSight) {
+            this.setState(ENEMY_STATES.PATROL);
             return;
         }
 
         this.facing = dx >= 0 ? 1 : -1;
-        // Если цель находится в пределах радиуса атаки, враг переходит в режим атаки, иначе — в режим тревоги
-        if (absX <= this.attackRange) {
-            this.state = ENEMY_STATES.ATTACK;
+
+        // После входа в атаку удерживаем её, пока цель не выйдет за расширенный радиус.
+        if (this.state === ENEMY_STATES.ATTACK && isInAttackWindow) {
             return;
         }
 
-        this.state = ENEMY_STATES.ALERT;
+        if (absX <= this.attackRange) {
+            this.setState(ENEMY_STATES.ATTACK);
+            return;
+        }
+
+        this.setState(ENEMY_STATES.ALERT);
+    }
+
+    setState(nextState) {
+        if (this.state === nextState) {
+            return;
+        }
+
+        const previousState = this.state;
+        const minStateDuration = this.state === ENEMY_STATES.ATTACK ? 0.35 : 0.18;
+        if (this.state !== ENEMY_STATES.DEAD && this.stateElapsed < minStateDuration) {
+            return;
+        }
+
+        this.state = nextState;
+        this.stateElapsed = 0;
+        if (nextState !== ENEMY_STATES.PATROL) {
+            this.patrolWaitTimer = 0;
+        }
+        this.debugStateChanges++;
+
+        if (this.debugEnabled) {
+            console.info('[Enemy debug] state', this.debugId, previousState, '->', nextState, this.getDebugSnapshot());
+            this.scene.sendEnemyDebugLog?.('state-change');
+        }
     }
 
     faceTarget() {
@@ -296,7 +351,7 @@ export class Enemy {
             return;
         }
         // Враг смотрит в сторону цели, но не двигается
-        this.facing = this.target.x >= this.sprite.x ? 1 : -1;
+        this.facing = this.target.x >= this.worldX ? 1 : -1;
     }
 
     // Враг пытается атаковать, если цель в пределах радиуса атаки и атака не на перезарядке
@@ -319,24 +374,51 @@ export class Enemy {
             damage: this.bulletDamage,
             maxDistance: this.bulletRange,
         });
+        this.attackAnimTimer = 0.2;
         this.attackCooldown = this.attackInterval;
+    }
+
+    configurePhysicsBody() {
+        if (!this.sprite.body) {
+            return;
+        }
+
+        this.sprite.body.setAllowGravity(false);
+        this.sprite.body.setVelocity(0, 0);
+        this.sprite.body.setSize(26, 36, true);
+        this.sprite.body.setImmovable(true);
+        this.sprite.body.moves = false;
     }
 
     // Выравнивает врага по линии поверхности
     alignToGround() {
         if (!this.groundLine) {
+            this.sprite.x = Math.round(this.worldX);
             return;
         }
 
-        this.groundY = this.groundLine.getGroundY(this.sprite.x);
-        this.sprite.y = this.groundY;
+        this.sprite.x = Math.round(this.worldX);
+        this.groundY = this.groundLine.getGroundY(this.worldX);
+        this.sprite.y = Math.round(this.groundY - this.groundOffsetY);
+    }
+
+    setWorldX(nextX) {
+        this.worldX = nextX;
+        this.sprite.x = Math.round(this.worldX);
     }
 
     getAnimationKeyForState() {
+        if (this.attackAnimTimer > 0) {
+            return this.animationKeys.attack;
+        }
+
         switch (this.state) {
             case ENEMY_STATES.IDLE:
                 return this.animationKeys.idle;
             case ENEMY_STATES.PATROL:
+                if (this.patrolWaitTimer > 0) {
+                    return this.animationKeys.idle;
+                }
                 return this.animationKeys.patrol;
             case ENEMY_STATES.ALERT:
                 return this.animationKeys.alert;
@@ -346,6 +428,92 @@ export class Enemy {
                 return this.animationKeys.dead;
             default:
                 return null;
+        }
+    }
+
+    setDebugEnabled(enabled, id = null) {
+        this.debugEnabled = enabled;
+        this.debugId = id ?? this.debugId;
+
+        if (!enabled) {
+            if (this.debugText) {
+                this.debugText.destroy();
+                this.debugText = null;
+            }
+            return;
+        }
+
+        if (!this.debugText) {
+            this.debugText = this.scene.add.text(0, 0, '', {
+                fontSize: '8px',
+                color: '#ffff00',
+                backgroundColor: '#000000',
+                padding: { x: 2, y: 1 },
+            }).setDepth(1000);
+        }
+
+        this.updateDebugOverlay();
+    }
+
+    updateDebugOverlay() {
+        if (!this.debugEnabled || !this.debugText) {
+            return;
+        }
+
+        const snapshot = this.getDebugSnapshot();
+        this.debugText
+            .setPosition(this.sprite.x - 32, this.sprite.y - 58)
+            .setText([
+                `#${snapshot.id} ${snapshot.state} ${snapshot.anim}`,
+                `f:${snapshot.animFrame}/${snapshot.animFrames} tex:${snapshot.textureKey}:${snapshot.textureFrame}`,
+                `x:${snapshot.worldX}->${snapshot.spriteX} y:${snapshot.spriteY} face:${snapshot.facing} flip:${snapshot.flipX}`,
+                `chg s:${snapshot.stateChanges} a:${snapshot.animationChanges}`,
+            ]);
+    }
+
+    getDebugSnapshot() {
+        const currentAnim = this.sprite.anims.currentAnim;
+        const currentFrame = this.sprite.anims.currentFrame;
+        const textureFrame = this.sprite.frame;
+
+        return {
+            id: this.debugId,
+            state: this.state,
+            stateElapsed: Number(this.stateElapsed.toFixed(3)),
+            anim: currentAnim ? currentAnim.key : 'none',
+            animFrame: currentFrame ? currentFrame.index : null,
+            animFrames: currentAnim ? currentAnim.frames.length : 0,
+            textureKey: textureFrame && textureFrame.texture ? textureFrame.texture.key : this.sprite.texture.key,
+            textureFrame: textureFrame ? textureFrame.name : null,
+            worldX: Number(this.worldX.toFixed(3)),
+            spriteX: this.sprite.x,
+            spriteY: this.sprite.y,
+            groundY: Number(this.groundY.toFixed(3)),
+            facing: this.facing,
+            flipX: this.sprite.flipX,
+            alpha: this.sprite.alpha,
+            visible: this.sprite.visible,
+            active: this.sprite.active,
+            bodyEnabled: this.sprite.body ? this.sprite.body.enable : null,
+            attackCooldown: Number(this.attackCooldown.toFixed(3)),
+            attackAnimTimer: Number(this.attackAnimTimer.toFixed(3)),
+            patrolWaitTimer: Number(this.patrolWaitTimer.toFixed(3)),
+            stateChanges: this.debugStateChanges,
+            animationChanges: this.debugAnimationChanges,
+        };
+    }
+
+    logAnimationChange(previousAnimation, nextAnimation) {
+        if (this.lastAnimationKey === nextAnimation) {
+            return;
+        }
+
+        this.debugAnimationChanges++;
+        this.lastAnimationKey = nextAnimation;
+
+        if (this.debugEnabled) {
+            console.info('[Enemy debug] anim', this.debugId, previousAnimation, '->', nextAnimation, this.getDebugSnapshot());
+            this.scene.sendEnemyDebugLog?.('animation-change');
         }
     }
 }

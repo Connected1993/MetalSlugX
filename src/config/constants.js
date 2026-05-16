@@ -77,7 +77,12 @@ export const ENEMY = {
     // Точка привязки по X(центр спрайта)
     ORIGIN_X: 0.5,
     // Точка привязки по Y(низ спрайта)
-    ORIGIN_Y: 1
+    ORIGIN_Y: 1,
+    // Смещение вверх от нижней границы кадра до фактической точки опоры ног.
+    // Нужен, если в кадре есть прозрачные пиксели под ступнями.
+    GROUND_OFFSET_Y: 2,
+    // Пауза на краях маршрута патруля перед разворотом.
+    PATROL_WAIT_DURATION: 1.2
 
 }
 
@@ -157,29 +162,48 @@ export const ANIMATIONS = {
 
 export const ENEMY_ASSETS = {
     SOLDIER: {
-        KEY: 'soldier',
+        KEY: 'soldier-run',
         PATH: '/sprites/solder/',
         IMAGE: 'solder_run.png',
-        FRAME_WIDTH: 36,
-        FRAME_HEIGHT: 37
+        SPRITE_MAP: 'soldier_run.json',
+    },
+    SOLDIER_IDLE: {
+        KEY: 'soldier-idle-sheet',
+        PATH: '/sprites/solder/',
+        IMAGE: 'solder_stop.png',
+        SPRITE_MAP: 'soldier_stop.json',
+    },
+    SOLDIER_ATTACK: {
+        KEY: 'soldier-attack-sheet',
+        PATH: '/sprites/solder/',
+        IMAGE: 'solder_shoot.png',
+        SPRITE_MAP: 'soldier_shoot.json',
     }
 }
 
 export const ENEMY_ANIMATIONS = {
     SOLDIER_IDLE: {
         KEY: 'soldier-idle',
-        TEXTURE_KEY: ENEMY_ASSETS.SOLDIER.KEY,
+        TEXTURE_KEY: ENEMY_ASSETS.SOLDIER_IDLE.KEY,
         START_FRAME: 0,
         END_FRAME: 0,
-        FRAME_RATE: 0,
-        REPEAT: -1,
+        FRAME_RATE: 1,
+        REPEAT: 0,
     },
     SOLDIER_PATROL: {
         KEY: 'soldier-patrol',
         TEXTURE_KEY: ENEMY_ASSETS.SOLDIER.KEY,
         START_FRAME: 0,
-        END_FRAME: 13,
+        END_FRAME: 11,
         FRAME_RATE: 10,
+        REPEAT: -1,
+    },
+    SOLDIER_ATTACK: {
+        KEY: 'soldier-attack',
+        TEXTURE_KEY: ENEMY_ASSETS.SOLDIER_ATTACK.KEY,
+        START_FRAME: 0,
+        END_FRAME: 6,
+        FRAME_RATE: 6,
         REPEAT: -1,
     },
 }

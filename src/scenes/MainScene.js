@@ -18,6 +18,8 @@ export class MainScene extends Phaser.Scene {
     constructor() {
         super({ key: 'MainScene' });
         this.frameCount = 0;
+        this.enemyDebugEnabled = false;
+        this.enemyDebugSampleElapsed = 0;
     }
 
     create() {
@@ -88,6 +90,8 @@ export class MainScene extends Phaser.Scene {
 
         // 7. Настраиваем управление камерой (стрелки)
         this.cursors = this.input.keyboard.createCursorKeys();
+        this.input.keyboard.on('keydown-F2', () => this.toggleEnemyDebug());
+        this.input.keyboard.on('keydown-F3', () => this.dumpEnemyDebug());
 
         // 8. Настраиваем боевые overlap'ы
         this.physics.add.overlap(this.enemyBullets, this.player.sprite, this.handleEnemyBulletHitPlayer, null, this);
@@ -112,6 +116,14 @@ export class MainScene extends Phaser.Scene {
                 enemy.update(delta, this.player);
             }
         });
+
+        if (this.enemyDebugEnabled) {
+            this.enemyDebugSampleElapsed += delta;
+            if (this.enemyDebugSampleElapsed >= 250) {
+                this.enemyDebugSampleElapsed = 0;
+                this.sendEnemyDebugLog('sample');
+            }
+        }
 
         // Камера следит за игроком по X
         this.cameraManager.followX(this.player.x);
@@ -160,12 +172,12 @@ export class MainScene extends Phaser.Scene {
     }
 
     createEnemies(enemyEntries) {
-        return enemyEntries.map(entry => {
+        return enemyEntries.map((entry, index) => {
             const enemy = new Enemy(
                 this,
                 entry.x,
                 this.groundLine.getGroundY(entry.x),
-                'soldier',
+                'soldier-run',
                 {
                     patrolMinX: entry.patrolMinX,
                     patrolMaxX: entry.patrolMaxX,
@@ -175,19 +187,63 @@ export class MainScene extends Phaser.Scene {
                         idle: 'soldier-idle',
                         patrol: 'soldier-patrol',
                         alert: 'soldier-patrol',
-                        attack: 'soldier-patrol',
+                        attack: 'soldier-attack',
                         dead: null,
                     },
                 }
             );
 
             enemy.setGroundLine(this.groundLine);
+            enemy.setDebugEnabled(this.enemyDebugEnabled, index);
             enemy.sprite.setData('enemyRef', enemy);
             enemy.sprite.setData('enemyType', entry.type ?? 'soldier');
+            enemy.sprite.setData('enemyId', index);
             this.enemySprites.add(enemy.sprite);
+            enemy.configurePhysicsBody();
             this.physics.add.overlap(this.bullets, enemy.sprite, this.handlePlayerBulletHitEnemy, null, this);
             return enemy;
         });
+    }
+
+    toggleEnemyDebug() {
+        this.enemyDebugEnabled = !this.enemyDebugEnabled;
+        this.enemies.forEach((enemy, index) => {
+            enemy.setDebugEnabled(this.enemyDebugEnabled, index);
+        });
+
+        console.info(`[Enemy debug] ${this.enemyDebugEnabled ? 'enabled' : 'disabled'}`);
+        if (this.enemyDebugEnabled) {
+            this.dumpEnemyDebug();
+            this.sendEnemyDebugLog('enabled');
+        }
+    }
+
+    dumpEnemyDebug() {
+        console.table(this.enemies.map(enemy => enemy.getDebugSnapshot()));
+        this.sendEnemyDebugLog('manual-dump');
+    }
+
+    sendEnemyDebugLog(eventName) {
+        if (!this.enemies || typeof fetch !== 'function') {
+            return;
+        }
+
+        fetch('http://127.0.0.1:8787/enemy-log', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                event: eventName,
+                sceneTime: Math.round(this.time.now),
+                player: {
+                    x: Number(this.player.x.toFixed(3)),
+                    y: Number(this.player.y.toFixed(3)),
+                    state: this.player.jumpPhase,
+                    anim: this.player.sprite.anims.currentAnim ? this.player.sprite.anims.currentAnim.key : null,
+                    frame: this.player.sprite.anims.currentFrame ? this.player.sprite.anims.currentFrame.index : null,
+                },
+                enemies: this.enemies.map(enemy => enemy.getDebugSnapshot()),
+            }),
+        }).catch(() => {});
     }
 
     shouldUpdateEnemy(enemy) {
