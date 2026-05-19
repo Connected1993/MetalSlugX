@@ -6,7 +6,9 @@
  */
 
 import Phaser from 'phaser';
-import { ASSETS, ENEMY_ASSETS, ENEMY_ANIMATIONS } from '../config/constants.js';
+import { AnimationRegistry } from '../assets/AnimationRegistry.js';
+import { ASSETS, ENEMY_ASSETS } from '../config/assets.js';
+import { LEVELS } from '../config/levelConfig.js';
 
 export class BootScene extends Phaser.Scene {
     constructor() {
@@ -23,13 +25,13 @@ export class BootScene extends Phaser.Scene {
         const atlasMapPath = 'src/data/';
         this.loadAssetCollection(ASSETS, atlasMapPath);
         this.loadAssetCollection(ENEMY_ASSETS, atlasMapPath);
-        this.load.json('mission1-ground', ASSETS.GROUND_DATA.MISSION1);
+        this.load.json(LEVELS.MISSION1.KEY, LEVELS.MISSION1.JSON);
     }
 
     create() {
         this.addSpriteMapFrames(ASSETS);
         this.addSpriteMapFrames(ENEMY_ASSETS);
-        this.createEnemyAnimations();
+        new AnimationRegistry(this).createAll();
         this.scene.start('MainScene');
     }
 
@@ -78,23 +80,4 @@ export class BootScene extends Phaser.Scene {
         });
     }
 
-    createEnemyAnimations() {
-        Object.values(ENEMY_ANIMATIONS).forEach(animation => {
-            if (this.anims.exists(animation.KEY)) {
-                return;
-            }
-
-            const frames = [];
-            for (let frame = animation.START_FRAME; frame <= animation.END_FRAME; frame++) {
-                frames.push({ key: animation.TEXTURE_KEY, frame });
-            }
-
-            this.anims.create({
-                key: animation.KEY,
-                frames,
-                frameRate: animation.FRAME_RATE,
-                repeat: animation.REPEAT,
-            });
-        });
-    }
 }

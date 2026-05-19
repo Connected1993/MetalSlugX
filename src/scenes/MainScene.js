@@ -1,174 +1,287 @@
-/**
- * MainScene.js - Основная игровая сцена
- *
- * Оркестрирует системы: карту, камеру, игрока, ввод.
- * Вся тяжёлая логика вынесена в отдельные модули.
- */
-
 import Phaser from 'phaser';
 import { CameraManager } from '../systems/CameraManager.js';
-import { MapBuilder } from '../systems/MapBuilder.js';
-import { GroundLine } from '../systems/GroundLine.js';
+import { LevelSystem } from '../systems/LevelSystem.js';
+import { EnemyDebugSystem } from '../systems/DebugSystem.js';
+import { ProjectileSystem } from '../systems/ProjectileSystem.js';
+import { CombatSystem } from '../systems/CombatSystem.js';
+import { SimulationClock } from '../core/SimulationClock.js';
+import { createWorldSnapshot } from '../core/WorldSnapshot.js';
+import { SoldierAI } from '../ai/SoldierAI.js';
+import { KeyboardPlayerController } from '../controllers/KeyboardPlayerController.js';
 import { Player } from '../entities/Player.js';
 import { Enemy } from '../entities/Enemy.js';
-import { ASSETS, BACKGROUND, CAMERA, LEVEL1_FRAME_ORDER } from '../config/constants.js';
-import { Bullet } from '../entities/Bullet.js';
+import { ASSETS } from '../config/assets.js';
+import { TEAMS } from '../config/combatConfig.js';
+import { PLAYER_CONTROLS, createPlayerInput } from '../config/inputConfig.js';
+import { COOP } from '../config/playerConfig.js';
+import { ACTIVE_LEVEL_KEY, BACKGROUND, CAMERA } from '../config/levelConfig.js';
+import { DEBUG } from '../config/debugConfig.js';
 
 export class MainScene extends Phaser.Scene {
     constructor() {
         super({ key: 'MainScene' });
-        this.frameCount = 0;
-        this.enemyDebugEnabled = false;
-        this.enemyDebugSampleElapsed = 0;
+        this.enemyDebug = null;
+        this.frameText = null;
+        this.simulationClock = null;
+        this.worldSnapshot = null;
+        this.lastInputCommands = [];
     }
 
     create() {
-        // Отладочный текст для отображения количества кадров
-        this.frameText = this.add.text(10, 10, 'Frames: 0', { fontSize: '16px', color: '#ffffff' });
+        this.createPlayerFrameDebugText();
 
-        // 1. Собираем карту из фреймов атласа
-        const mapBuilder = new MapBuilder(this);
-        const map = mapBuilder.build(ASSETS.LEVEL1_BG.KEY, LEVEL1_FRAME_ORDER);
-        this.physics.world.setBounds(0, 0, map.width, map.height);
+        this.levelSystem = new LevelSystem(this);
+        this.level = this.levelSystem.build(ACTIVE_LEVEL_KEY);
+        this.groundLine = this.level.groundLine;
+        this.createCloudLayer(this.level.map.width, this.level.background.clouds);
 
-        // const gradientMidY = Math.floor(map.height / 2);
-        // this.skyBg = this.add.graphics()
-        //     .setDepth(-10)
-        //     .setScrollFactor(0.2, 1);
-        // this.skyBg.fillGradientStyle(0xd7f0f7, 0xd7f0f7, 0x90b8d0, 0x90b8d0, 1);
-        // this.skyBg.fillRect(0, 0, map.width, gradientMidY);
-        // this.skyBg.fillGradientStyle(0x90b8d0, 0x90b8d0, 0xd0f0f0, 0xd0f0f0, 1);
-        // this.skyBg.fillRect(0, gradientMidY, map.width, map.height - gradientMidY);
+        if (DEBUG.GROUND_LINE) {
+            this.groundLine.drawDebug(this);
+        }
 
-        const cloudsTexture = this.textures.get(ASSETS.CLOUDS.KEY).getSourceImage();
-         // скорость движения облаков в пикселях в секунду
-        this.cloudSpeed = 8;
-        // случайное направление для облаков (влево или вправо)
-        this.cloudDirection = Phaser.Math.Between(0, 1) === 0 ? -1 : 1; 
-        // создаём тайлспрайт для облаков, который будет повторяться по горизонтали
-        this.cloudsLayer = this.add.tileSprite(
-            0,
-            BACKGROUND.CLOUDS_Y,
-            map.width,
-            cloudsTexture.height,
-            ASSETS.CLOUDS.KEY
-        )
-        // случайная вертикальная позиция для вариации
-        .setOrigin(0, Phaser.Math.FloatBetween(0.3, 0.7)) 
-        .setDepth(BACKGROUND.CLOUDS_DEPTH)
-        .setScrollFactor(BACKGROUND.CLOUDS_SCROLL_FACTOR, 1);
-
-        // 2. Загружаем линию поверхности
-        const groundData = this.cache.json.get('mission1-ground');
-        this.groundLine = new GroundLine(groundData.groundLine, groundData.boundaries);
-
-        // Отладка: рисуем линию поверхности (зелёная линия)
-        this.groundLine.drawDebug(this);
-
-        // 3. Настраиваем камеру
         this.cameraManager = new CameraManager(this);
-        this.cameraManager.setup(map.width, map.height);
+        this.cameraManager.setup(this.level.cameraBounds.width, this.level.cameraBounds.height);
+        this.simulationClock = new SimulationClock();
+        this.projectiles = new ProjectileSystem(this);
+        this.players = this.createPlayers(this.level.playerSpawns);
+        this.player = this.players[0] ?? null;
 
-        // 4. Создаём игрока на стартовой позиции из ground data
-        this.player = new Player(
-            this,
-            groundData.playerStart.x,
-            groundData.playerStart.y,
-            ASSETS.PLAYER_IDLE.KEY
-        );
+        this.enemies = this.createEnemies(this.level.enemySpawns);
+        this.combat = new CombatSystem(this, {
+            projectileSystem: this.projectiles,
+            players: this.players,
+            enemies: this.enemies,
+        });
+        this.combat.registerCollisions();
 
-        // Привязываем игрока к линии поверхности
-        this.player.setGroundLine(this.groundLine);
+        this.enemyDebug = new EnemyDebugSystem(this, { enabled: DEBUG.ENEMY });
+        this.enemyDebug.setPlayers(this.players);
+        this.enemyDebug.setEnemies(this.enemies);
 
-        // 5. Создаём группы для пуль
-        this.bullets = this.createBulletGroup();
-        this.enemyBullets = this.createBulletGroup(20);
-
-        // 6. Создаём врагов из данных уровня
-        this.enemySprites = this.physics.add.group();
-        this.enemies = this.createEnemies(groundData.enemies ?? []);
-
-        // 7. Настраиваем управление камерой (стрелки)
         this.cursors = this.input.keyboard.createCursorKeys();
-        this.input.keyboard.on('keydown-F2', () => this.toggleEnemyDebug());
-        this.input.keyboard.on('keydown-F3', () => this.dumpEnemyDebug());
-
-        // 8. Настраиваем боевые overlap'ы
-        this.physics.add.overlap(this.enemyBullets, this.player.sprite, this.handleEnemyBulletHitPlayer, null, this);
+        this.enemyDebug.attachHotkeys(this.input.keyboard);
     }
 
     update(time, delta) {
+        this.updateManualCameraScroll();
+        this.simulationClock.update(delta, fixedDelta => this.fixedUpdate(fixedDelta));
 
-        // this.cloudsLayer.tilePositionX += this.cloudSpeed * (delta / 1000) * this.cloudDirection;
+        this.enemyDebug?.update(delta);
+        this.updatePlayerFrameDebugText();
+    }
 
-        // Обработка стрелок — ручной скроллинг камеры
-        if (this.cursors.left.isDown) {
-            this.cameraManager.scrollBy(-CAMERA.SCROLL_SPEED);
-        }
-        if (this.cursors.right.isDown) {
-            this.cameraManager.scrollBy(CAMERA.SCROLL_SPEED);
-        }
+    fixedUpdate(delta) {
+        const frame = this.simulationClock.frame;
+        const inputCommands = this.collectInputCommands(frame);
 
-        // Обновление игрока (WASD движение + привязка к поверхности)
-        this.player.update(delta);
+        this.updatePlayers(delta, inputCommands);
+        this.constrainPlayersToCoopDistance();
+
+        const activePlayers = this.getActivePlayers();
         this.enemies.forEach(enemy => {
             if (this.shouldUpdateEnemy(enemy)) {
-                enemy.update(delta, this.player);
+                enemy.update(delta, activePlayers);
             }
         });
 
-        if (this.enemyDebugEnabled) {
-            this.enemyDebugSampleElapsed += delta;
-            if (this.enemyDebugSampleElapsed >= 250) {
-                this.enemyDebugSampleElapsed = 0;
-                this.sendEnemyDebugLog('sample');
-            }
+        this.combat.update();
+
+        this.cameraManager.followGroupX(activePlayers);
+        this.cameraManager.update();
+        this.constrainPlayersToCameraView();
+        this.updateWorldSnapshot(frame);
+    }
+
+    createPlayerFrameDebugText() {
+        if (!DEBUG.PLAYER_FRAME) {
+            return;
         }
 
-        // Камера следит за игроком по X
-        this.cameraManager.followX(this.player.x);
+        this.frameText = this.add.text(10, 10, 'Frames: 0', {
+            fontSize: '16px',
+            color: '#ffffff',
+        });
+    }
 
-        // Обновление камеры (clamp)
-        this.cameraManager.update();
+    createCloudLayer(mapWidth, cloudConfig = {}) {
+        const textureKey = cloudConfig.textureKey ?? ASSETS.CLOUDS.KEY;
+        const cloudsTexture = this.textures.get(textureKey).getSourceImage();
+        this.cloudSpeed = 8;
+        this.cloudDirection = Phaser.Math.Between(0, 1) === 0 ? -1 : 1;
+        this.cloudsLayer = this.add.tileSprite(
+            0,
+            cloudConfig.y ?? BACKGROUND.CLOUDS_Y,
+            mapWidth,
+            cloudsTexture.height,
+            textureKey
+        )
+            .setOrigin(0, Phaser.Math.FloatBetween(0.3, 0.7))
+            .setDepth(cloudConfig.depth ?? BACKGROUND.CLOUDS_DEPTH)
+            .setScrollFactor(cloudConfig.scrollFactor ?? BACKGROUND.CLOUDS_SCROLL_FACTOR, 1);
+    }
 
-        
-        // Отображаем текущую анимацию и кадр игрока
-        const sprite = this.player.sprite;
-        // Получаем текущую анимацию и кадр
-        const currentAnim = sprite.anims.currentAnim;
-        const currentFrame = sprite.anims.currentFrame;
+    createPlayers(playerSpawns) {
+        return playerSpawns.map((spawn, index) => {
+            const player = this.createPlayer(spawn, index);
+            player.controller = this.createPlayerController(spawn, index);
+            return player;
+        });
+    }
 
-        // Пересчитываем позицию текста с учётом зума и скролла камеры
+    createPlayer(spawn, index) {
+        const player = new Player(
+            this,
+            spawn.x,
+            spawn.y ?? this.groundLine.getGroundY(spawn.x),
+            ASSETS.PLAYER_IDLE.KEY,
+            {
+                id: spawn.id ?? `player-${index + 1}`,
+                team: TEAMS.PLAYER,
+                facing: spawn.facing,
+                projectileSystem: this.projectiles,
+            }
+        );
+
+        player.setGroundLine(this.groundLine);
+        return player;
+    }
+
+    createPlayerController(spawn, index) {
+        const bindings = this.getPlayerControlBindings(spawn.id, index);
+        return new KeyboardPlayerController(this, bindings, { playerId: spawn.id ?? `player-${index + 1}` });
+    }
+
+    getPlayerControlBindings(playerId, index) {
+        if (playerId === 'player-2') {
+            return PLAYER_CONTROLS.PLAYER_2;
+        }
+
+        if (index === 1) {
+            return PLAYER_CONTROLS.PLAYER_2;
+        }
+
+        return PLAYER_CONTROLS.PLAYER_1;
+    }
+
+    collectInputCommands(frame) {
+        this.lastInputCommands = this.players.map(player => (
+            player.controller?.getInput(frame) ?? createPlayerInput({ frame, playerId: player.id })
+        ));
+
+        return this.lastInputCommands;
+    }
+
+    updatePlayers(delta, inputCommands) {
+        const commandsByPlayerId = new Map(inputCommands.map(command => [command.playerId, command]));
+
+        this.players.forEach(player => {
+            const input = commandsByPlayerId.get(player.id);
+            player.update(delta, input);
+        });
+    }
+
+    getInputCommands() {
+        return this.lastInputCommands;
+    }
+
+    updateWorldSnapshot(frame) {
+        this.worldSnapshot = createWorldSnapshot({
+            frame,
+            time: Math.round(this.time.now),
+            levelId: this.level.id,
+            players: this.players,
+            enemies: this.enemies,
+            projectiles: this.projectiles.getActiveProjectiles(),
+        });
+    }
+
+    getWorldSnapshot() {
+        return this.worldSnapshot;
+    }
+
+    getActivePlayers() {
+        return (this.players ?? []).filter(player => player && !player.isDead);
+    }
+
+    constrainPlayersToCoopDistance() {
+        const activePlayers = this.getActivePlayers();
+
+        if (activePlayers.length < 2) {
+            return;
+        }
+
+        const minX = Math.min(...activePlayers.map(player => player.x));
+        const maxX = Math.max(...activePlayers.map(player => player.x));
+
+        if (maxX - minX <= COOP.MAX_PLAYER_DISTANCE) {
+            return;
+        }
+
+        const centerX = (minX + maxX) / 2;
+        const halfDistance = COOP.MAX_PLAYER_DISTANCE / 2;
+
+        activePlayers.forEach(player => {
+            player.setWorldX(Phaser.Math.Clamp(player.x, centerX - halfDistance, centerX + halfDistance));
+        });
+    }
+
+    constrainPlayersToCameraView() {
+        const activePlayers = this.getActivePlayers();
+
+        if (activePlayers.length === 0) {
+            return;
+        }
+
+        const worldView = this.cameraManager.getWorldView();
+        const minX = worldView.x + COOP.SCREEN_PADDING;
+        const maxX = worldView.x + worldView.width - COOP.SCREEN_PADDING;
+
+        activePlayers.forEach(player => {
+            player.setWorldX(Phaser.Math.Clamp(player.x, minX, maxX));
+        });
+    }
+
+    updateManualCameraScroll() {
+        if (this.cursors.left.isDown) {
+            this.cameraManager.scrollBy(-CAMERA.SCROLL_SPEED);
+        }
+
+        if (this.cursors.right.isDown) {
+            this.cameraManager.scrollBy(CAMERA.SCROLL_SPEED);
+        }
+    }
+
+    updatePlayerFrameDebugText() {
+        if (!this.frameText) {
+            return;
+        }
+
         const zoom = this.cameraManager.zoom;
         const offsetX = this.cameraManager.offsetX;
         const offsetY = this.cameraManager.offsetY;
         const scrollX = this.cameraManager.cam.scrollX;
         const scrollY = this.cameraManager.cam.scrollY;
-
-        // Экранная позиция (20, 20) → мировая с учётом zoom и offset
         const worldX = scrollX + 20 / zoom + offsetX;
         const worldY = scrollY + 20 / zoom + offsetY;
 
         this.frameText.setPosition(worldX, worldY);
 
-        if (currentAnim && currentFrame) {
-            this.frameText.setText(
-                 `Animation: ${currentAnim.key}\n`+
-                 `Frame: ${currentFrame.index + 1} / ${currentAnim.frames.length}`
-            );
-        } else {
-            this.frameText.setText('No animation');
+        if (!this.players || this.players.length === 0) {
+            this.frameText.setText('No players');
+            return;
         }
 
-    }
+        this.frameText.setText(this.players.map(player => {
+            const sprite = player.sprite;
+            const currentAnim = sprite.anims.currentAnim;
+            const currentFrame = sprite.anims.currentFrame;
 
-    createBulletGroup(maxSize = 30) {
-        return this.physics.add.group({
-            classType: Bullet,
-            maxSize,
-            runChildUpdate: true,
-            defaultKey: 'bullet',
-        });
+            if (!currentAnim || !currentFrame) {
+                return `${player.id}: no animation`;
+            }
+
+            return `${player.id}: ${currentAnim.key} ${currentFrame.index + 1}/${currentAnim.frames.length}`;
+        }));
     }
 
     createEnemies(enemyEntries) {
@@ -176,16 +289,20 @@ export class MainScene extends Phaser.Scene {
             const enemy = new Enemy(
                 this,
                 entry.x,
-                this.groundLine.getGroundY(entry.x),
+                entry.y ?? this.groundLine.getGroundY(entry.x),
                 'soldier-run',
                 {
                     patrolMinX: entry.patrolMinX,
                     patrolMaxX: entry.patrolMaxX,
                     hp: entry.hp,
                     facing: entry.facing,
+                    id: entry.id ?? `enemy-${index}`,
+                    type: entry.type ?? 'soldier',
+                    team: TEAMS.ENEMY,
+                    projectileSystem: this.projectiles,
                     animationKeys: {
-                        idle: 'soldier-idle',
                         patrol: 'soldier-patrol',
+                        patrolWait: 'soldier-idle',
                         alert: 'soldier-patrol',
                         attack: 'soldier-attack',
                         dead: null,
@@ -194,56 +311,13 @@ export class MainScene extends Phaser.Scene {
             );
 
             enemy.setGroundLine(this.groundLine);
-            enemy.setDebugEnabled(this.enemyDebugEnabled, index);
+            enemy.setAI(new SoldierAI(enemy));
             enemy.sprite.setData('enemyRef', enemy);
             enemy.sprite.setData('enemyType', entry.type ?? 'soldier');
             enemy.sprite.setData('enemyId', index);
-            this.enemySprites.add(enemy.sprite);
             enemy.configurePhysicsBody();
-            this.physics.add.overlap(this.bullets, enemy.sprite, this.handlePlayerBulletHitEnemy, null, this);
             return enemy;
         });
-    }
-
-    toggleEnemyDebug() {
-        this.enemyDebugEnabled = !this.enemyDebugEnabled;
-        this.enemies.forEach((enemy, index) => {
-            enemy.setDebugEnabled(this.enemyDebugEnabled, index);
-        });
-
-        console.info(`[Enemy debug] ${this.enemyDebugEnabled ? 'enabled' : 'disabled'}`);
-        if (this.enemyDebugEnabled) {
-            this.dumpEnemyDebug();
-            this.sendEnemyDebugLog('enabled');
-        }
-    }
-
-    dumpEnemyDebug() {
-        console.table(this.enemies.map(enemy => enemy.getDebugSnapshot()));
-        this.sendEnemyDebugLog('manual-dump');
-    }
-
-    sendEnemyDebugLog(eventName) {
-        if (!this.enemies || typeof fetch !== 'function') {
-            return;
-        }
-
-        fetch('http://127.0.0.1:8787/enemy-log', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                event: eventName,
-                sceneTime: Math.round(this.time.now),
-                player: {
-                    x: Number(this.player.x.toFixed(3)),
-                    y: Number(this.player.y.toFixed(3)),
-                    state: this.player.jumpPhase,
-                    anim: this.player.sprite.anims.currentAnim ? this.player.sprite.anims.currentAnim.key : null,
-                    frame: this.player.sprite.anims.currentFrame ? this.player.sprite.anims.currentFrame.index : null,
-                },
-                enemies: this.enemies.map(enemy => enemy.getDebugSnapshot()),
-            }),
-        }).catch(() => {});
     }
 
     shouldUpdateEnemy(enemy) {
@@ -252,27 +326,13 @@ export class MainScene extends Phaser.Scene {
         }
 
         const worldView = this.cameraManager.getWorldView();
-        const minActiveX = Math.min(worldView.x, this.player.x) - 240;
-        const maxActiveX = Math.max(worldView.x + worldView.width, this.player.x) + 240;
+        const activePlayers = this.getActivePlayers();
+        const playerXs = activePlayers.map(player => player.x);
+        const minPlayerX = playerXs.length > 0 ? Math.min(...playerXs) : worldView.x;
+        const maxPlayerX = playerXs.length > 0 ? Math.max(...playerXs) : worldView.x + worldView.width;
+        const minActiveX = Math.min(worldView.x, minPlayerX) - 240;
+        const maxActiveX = Math.max(worldView.x + worldView.width, maxPlayerX) + 240;
         return enemy.x >= minActiveX && enemy.x <= maxActiveX;
     }
 
-    handlePlayerBulletHitEnemy(bullet, enemySprite) {
-        const enemy = enemySprite.getData('enemyRef');
-        if (!enemy || enemy.isDead || bullet.owner !== 'player') {
-            return;
-        }
-
-        enemy.takeDamage(bullet.damage, this.player);
-        bullet.deactivate();
-    }
-
-    handleEnemyBulletHitPlayer(bullet) {
-        if (bullet.owner !== 'enemy') {
-            return;
-        }
-
-        this.player.takeDamage(bullet.damage);
-        bullet.deactivate();
-    }
 }

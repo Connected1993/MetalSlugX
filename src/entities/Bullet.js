@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { PROJECTILES, TEAMS } from '../config/combatConfig.js';
 
 export class Bullet extends Phaser.Physics.Arcade.Sprite {
     /**
@@ -20,9 +21,12 @@ export class Bullet extends Phaser.Physics.Arcade.Sprite {
         // По умолчанию пуля неактивна и невидима
         this.setActive(false);
         this.setVisible(false);
-        this.body.setSize(28, 10, true);
+        this.body.setSize(PROJECTILES.BODY_WIDTH, PROJECTILES.BODY_HEIGHT, true);
 
-        this.owner = 'neutral';
+        this.id = 'projectile-0';
+        this.type = 'projectile';
+        this.ownerId = 'neutral';
+        this.team = TEAMS.NEUTRAL;
         this.damage = 1;
         this.startX = x;
         this.maxDistance = 0;
@@ -34,7 +38,8 @@ export class Bullet extends Phaser.Physics.Arcade.Sprite {
      * @param {number} y - стартовая позиция Y
      * @param {number} velocityX - скорость по X
      * @param {{
-     *   owner?: string,
+     *   ownerId?: string,
+     *   team?: string,
      *   damage?: number,
      *   maxDistance?: number,
      * }} [options]
@@ -44,13 +49,15 @@ export class Bullet extends Phaser.Physics.Arcade.Sprite {
         this.setActive(true);
         this.setVisible(true);
         this.body.enable = true;
-        this.setTexture('bullet');
-        this.owner = options.owner ?? 'neutral';
+        this.setTexture(PROJECTILES.TEXTURE_KEY);
+        this.id = options.id ?? this.id;
+        this.ownerId = options.ownerId ?? 'neutral';
+        this.team = options.team ?? TEAMS.NEUTRAL;
         this.damage = options.damage ?? 1;
         this.startX = x;
         this.maxDistance = options.maxDistance ?? 0;
         this.setFlipX(velocityX < 0);
-        this.body.setSize(28, 10, true);
+        this.body.setSize(PROJECTILES.BODY_WIDTH, PROJECTILES.BODY_HEIGHT, true);
         // Устанавливаем скорость по X для полёта пули
         this.body.setVelocityX(velocityX);
         // Останавливаем движение по Y, чтобы пуля летела прямо
@@ -77,7 +84,8 @@ export class Bullet extends Phaser.Physics.Arcade.Sprite {
         }
 
         const worldBounds = this.scene.physics.world.bounds;
-        const isOutOfWorld = this.x < worldBounds.x - 50 || this.x > worldBounds.right + 50;
+        const padding = PROJECTILES.OUT_OF_WORLD_PADDING;
+        const isOutOfWorld = this.x < worldBounds.x - padding || this.x > worldBounds.right + padding;
         const travelledTooFar = this.maxDistance > 0 && Math.abs(this.x - this.startX) >= this.maxDistance;
 
         if (isOutOfWorld || travelledTooFar) {

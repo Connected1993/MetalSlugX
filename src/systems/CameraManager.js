@@ -109,6 +109,19 @@ export class CameraManager {
         this.cam.scrollX = worldX - this.visibleWidth / 2 - this.offsetX;
     }
 
+    followGroupX(targets) {
+        const activeTargets = (targets ?? [])
+            .filter(target => target && !target.isDead && typeof target.x === 'number');
+
+        if (activeTargets.length === 0) {
+            return;
+        }
+
+        const minX = Math.min(...activeTargets.map(target => target.x));
+        const maxX = Math.max(...activeTargets.map(target => target.x));
+        this.followX((minX + maxX) / 2);
+    }
+
     /**
      * Возвращает текущую видимую область в мировых координатах.
      * @returns {{ x: number, y: number, width: number, height: number }}
