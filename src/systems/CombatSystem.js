@@ -7,8 +7,8 @@ export class CombatSystem {
         this.players = [];
         this.enemies = [];
         this.pendingProjectileHits = [];
-        this.playerSprites = scene.physics.add.group();
-        this.enemySprites = scene.physics.add.group();
+        this.playerSprites = scene.physics.add.group({ allowGravity: false });
+        this.enemySprites = scene.physics.add.group({ allowGravity: false });
 
         this.setPlayers(players);
         this.setEnemies(enemies);

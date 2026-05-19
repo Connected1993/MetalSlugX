@@ -49,7 +49,8 @@ export class Player {
 
     setGroundLine(groundLine) {
         this.groundLine = groundLine;
-        this.sprite.y = this.groundLine.getGroundY(this.sprite.x);
+        this.groundY = this.groundLine.getGroundY(this.sprite.x);
+        this.sprite.y = this.groundY;
     }
 
     getMuzzlePosition() {
@@ -139,7 +140,8 @@ export class Player {
         if (this.isJumping) {
             this.updateJump(dt);
         } else if (this.groundLine) {
-            this.sprite.y = this.groundLine.getGroundY(this.sprite.x);
+            this.groundY = this.groundLine.getGroundY(this.sprite.x);
+            this.sprite.y = this.groundY;
         }
 
         this.updateAnimation();

@@ -6,23 +6,34 @@ export class KeyboardPlayerController {
         this.scene = scene;
         this.bindings = bindings;
         this.playerId = options.playerId ?? null;
+        this.jumpQueued = false;
         this.keys = scene.input.keyboard.addKeys(this.toKeyCodeMap(bindings));
+        this.keys.up?.on('down', () => {
+            this.jumpQueued = true;
+        });
     }
 
     getInput(frame = 0) {
         const left = this.keys.left?.isDown ?? false;
         const right = this.keys.right?.isDown ?? false;
         const moveX = (left ? -1 : 0) + (right ? 1 : 0);
+        const jump = this.consumeJump() || Boolean(this.keys.up && Phaser.Input.Keyboard.JustDown(this.keys.up));
 
         return createPlayerInput({
             frame,
             playerId: this.playerId,
             moveX,
-            jump: this.keys.up?.isDown ?? false,
+            jump,
             crouch: this.keys.down?.isDown ?? false,
             run: this.keys.run?.isDown ?? false,
             shoot: this.keys.shoot?.isDown ?? false,
         });
+    }
+
+    consumeJump() {
+        const jump = this.jumpQueued;
+        this.jumpQueued = false;
+        return jump;
     }
 
     toKeyCodeMap(bindings) {
