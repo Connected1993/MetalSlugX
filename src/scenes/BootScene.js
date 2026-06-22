@@ -55,6 +55,14 @@ export class BootScene extends Phaser.Scene {
                 return;
             }
 
+            if (asset.IMAGE?.endsWith('.svg')) {
+                this.load.svg(asset.KEY, assetPath + asset.IMAGE, {
+                    width: 60,
+                    height: 60,
+                });
+                return;
+            }
+
             if (asset.IMAGE && !asset.JSON) {
                 this.load.image(asset.KEY, assetPath + asset.IMAGE);
             }
@@ -74,10 +82,19 @@ export class BootScene extends Phaser.Scene {
                 return;
             }
 
-            mapData.forEach((sprite, index) => {
+            this.sortSpriteMapFrames(mapData).forEach((sprite, index) => {
                 texture.add(index, 0, sprite.x, sprite.y, sprite.width, sprite.height);
             });
         });
+    }
+
+    sortSpriteMapFrames(mapData) {
+        return [...mapData].sort((a, b) => this.getFrameNumber(a) - this.getFrameNumber(b));
+    }
+
+    getFrameNumber(sprite) {
+        const match = /^frame(\d+)$/i.exec(sprite.name ?? '');
+        return match ? Number(match[1]) : 0;
     }
 
 }

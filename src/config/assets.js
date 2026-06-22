@@ -4,6 +4,11 @@ export const ASSETS = {
         IMAGE: 'sprites/Mission1.png',
         JSON: 'sprites/mapMission1.json',
     },
+    HP: {
+        KEY: 'hp',
+        PATH: '/sprites/',
+        IMAGE: 'hp.svg',
+    },
     BULLET: {
         KEY: 'bullet',
         PATH: '/sprites/assets/',
@@ -72,6 +77,16 @@ export const ASSETS = {
         FRAME_WIDTH: 36,
         FRAME_HEIGHT: 28,
     },
+    PLAYER_DEATH_1: {
+        KEY: 'player-death-1-sheet',
+        IMAGE: 'death_1.png',
+        SPRITE_MAP: 'player1_death_1.json',
+    },
+    PLAYER_DEATH_2: {
+        KEY: 'player-death-2-sheet',
+        IMAGE: 'death_2.png',
+        SPRITE_MAP: 'player1_death_2.json',
+    },
 };
 
 export const ENEMY_ASSETS = {
@@ -92,5 +107,17 @@ export const ENEMY_ASSETS = {
         PATH: '/sprites/solder/',
         IMAGE: 'solder_shoot.png',
         SPRITE_MAP: 'soldier_shoot.json',
+    },
+    SOLDIER_DEATH_1: {
+        KEY: 'soldier-death1-sheet',
+        PATH: '/sprites/solder/',
+        IMAGE: 'death_1.png',
+        SPRITE_MAP: 'soldier_death_1.json',
+    },
+    SOLDIER_DEATH_2: {
+        KEY: 'soldier-death2-sheet',
+        PATH: '/sprites/solder/',
+        IMAGE: 'death_2.png',
+        SPRITE_MAP: 'soldier_death_2.json',
     },
 };

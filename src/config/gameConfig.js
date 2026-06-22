@@ -19,7 +19,7 @@ const gameConfig = {
         default: 'arcade', // Используем физику Arcade
         arcade: {
             gravity: { y:300 },
-            debug: true,
+            debug: false, 
         },
     },
     // Регистрируем сцены, которые будут использоваться в игре

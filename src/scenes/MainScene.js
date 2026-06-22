@@ -13,13 +13,14 @@ import { Enemy } from '../entities/Enemy.js';
 import { ASSETS } from '../config/assets.js';
 import { TEAMS } from '../config/combatConfig.js';
 import { PLAYER_CONTROLS, createPlayerInput } from '../config/inputConfig.js';
-import { COOP } from '../config/playerConfig.js';
+import { COOP, PLAYER } from '../config/playerConfig.js';
 import { ACTIVE_LEVEL_KEY, BACKGROUND, CAMERA } from '../config/levelConfig.js';
 import { DEBUG } from '../config/debugConfig.js';
 
 export class MainScene extends Phaser.Scene {
     constructor() {
         super({ key: 'MainScene' });
+        this.playerHud = null;
         this.enemyDebug = null;
         this.frameText = null;
         this.simulationClock = null;
@@ -45,7 +46,7 @@ export class MainScene extends Phaser.Scene {
         this.projectiles = new ProjectileSystem(this);
         this.players = this.createPlayers(this.level.playerSpawns);
         this.player = this.players[0] ?? null;
-
+        this.createPlayerHud();
         this.enemies = this.createEnemies(this.level.enemySpawns);
         this.combat = new CombatSystem(this, {
             projectileSystem: this.projectiles,
@@ -60,6 +61,43 @@ export class MainScene extends Phaser.Scene {
 
         this.cursors = this.input.keyboard.createCursorKeys();
         this.enemyDebug.attachHotkeys(this.input.keyboard);
+
+        // Инициализация сетевого клиента для онлайн-режима
+        this.isOnline = new URLSearchParams(window.location.search).get('online') === 'true';
+        if (this.isOnline) {
+            this.setupOnline();
+            return;
+        }
+    }
+
+    // Настройка сетевого клиента и синхронизация состояния для онлайн-режима
+    async setupOnline() {
+        const { NetworkClient } = await import ('../network/NetworkClient.js');
+        // Инициализация сетевого клиента
+        this.netWorkClient = new NetworkClient('ws://localhost:8080');
+
+        await this.network.connect();
+        
+        // Регистрируем обработчик для получения информации о присоединении к комнате
+        this.network.on('room_joined', msg => {
+            this.network.roomId = msg.roomId;
+            this.network.playerId = msg.playerId;
+            console.log('Room:', msg.roomId, 'Player:', msg.playerId);
+        });
+
+        // Регистрируем обработчик для получения снимков мира от сервера
+        this.network.on('world_snapshot', msg => {
+            this.latestServerSnapshot = msg.snapshot;
+        });
+
+        // Проверяем наличие параметра room в URL для присоединения к существующей комнате или создания новой
+        const roomId = new UrlSearchParams(location.search).get('room');
+
+        if (roomId) {
+            this.network.joinRoom(roomId);
+        } else {
+            this.network.createRoom();
+        }
     }
 
     update(time, delta) {
@@ -68,10 +106,79 @@ export class MainScene extends Phaser.Scene {
 
         this.enemyDebug?.update(delta);
         this.updatePlayerFrameDebugText();
+        this.updatePlayerHud();
+    }
+
+    createPlayerHud() {
+
+        this.playerHudRows = this.players.map(player => {
+            // Создаем иконки HP для игрока
+            const icons = Array.from({ length: PLAYER.MAX_HP }, () => {
+                return this.add.image(0, 0, ASSETS.HP.KEY)
+                    // устанавливаем положение и размер иконки
+                    .setOrigin(0, 0)
+                    .setDepth(1000);
+            }); 
+            
+            return {
+                player,
+                icons,
+            };
+        });
+    }
+
+    // Heads-Up Display
+    updatePlayerHud() { 
+        if (!this.playerHudRows || !this.cameraManager) return;
+
+        const worldView = this.cameraManager.getWorldView();
+        const zoom = this.cameraManager.zoom;
+
+        const startX = worldView.x + 16 / zoom;
+        const startY = worldView.y + 16 / zoom;
+        const rowGap = 26 / zoom;
+        const iconSize = 18 / zoom;
+        const iconGap = 4 / zoom;
+
+        this.playerHudRows.forEach((row, playerIndex) => {
+            const visibleHp = Math.max(0, row.player.hp);
+            const rowY = startY + playerIndex * rowGap;
+
+            row.icons.forEach((icon, hpIndex) => {
+                icon
+                    .setPosition(startX + hpIndex * (iconSize + iconGap), rowY)
+                    .setDisplaySize(iconSize, iconSize)
+                    .setVisible(hpIndex < visibleHp);
+            });
+        });
     }
 
     fixedUpdate(delta) {
         const frame = this.simulationClock.frame;
+
+        if (this.isOnline) {
+            const localPlayer = this.players.find( p => p.id === this.network.playerId);
+            // Получаем ввод от локального игрока для текущего кадра
+            const input = localPlayer?.controller?.getInput(frame);
+
+            if (input) {
+                // Отправляем ввод на сервер
+                this.network.sendInputs([input]);
+            }
+
+            if (this.latestServerSnapshot) {
+                // Обновляем состояние игроков и врагов на основе снимка мира от сервера
+                this.applyWorldSnapshot(this.latestServerSnapshot);
+            }
+
+            // Обновляем камеру, чтобы следовать за активными игроками
+            this.cameraManager.followGroupX(this.getActivePlayers());
+            // Обновляем камеру
+            this.cameraManager.update();
+            return;
+        }
+
+
         const inputCommands = this.collectInputCommands(frame);
 
         this.updatePlayers(delta, inputCommands);
@@ -90,6 +197,24 @@ export class MainScene extends Phaser.Scene {
         this.cameraManager.update();
         this.constrainPlayersToCameraView();
         this.updateWorldSnapshot(frame);
+    }
+
+    // Применяет снимок мира, полученный от сервера, к локальному состоянию игры
+    applyWorldSnapshot(snapshot) {
+        for (const entity of snapshot.entities) {
+            if (entity.type === 'player') {
+                const player = this.players.find(p => p.id === entity.id);
+                if (!player) continue;
+                // Обновляем позицию, здоровье и состояние игрока на основе данных из снимка мира
+                player.sprite.x = entity.x;
+                player.sprite.y = entity.y;
+                player.hp = entity.hp;
+                player.isDead = entity.isDead;
+                player.facing = entity.facing;
+                player.sprite.setFlipx(entity.facing < 0);
+            }
+        }
+        this.worldSnapshot = snapshot;
     }
 
     createPlayerFrameDebugText() {
@@ -304,8 +429,7 @@ export class MainScene extends Phaser.Scene {
                         patrol: 'soldier-patrol',
                         patrolWait: 'soldier-idle',
                         alert: 'soldier-patrol',
-                        attack: 'soldier-attack',
-                        dead: null,
+                        attack: 'soldier-attack'
                     },
                 }
             );

@@ -9,7 +9,7 @@ export const MUZZLE_OFFSETS = {
 export const PLAYER = {
     MAX_HP: 5,
     MAX_AMMO: 40,
-    SHOOT_COOLDOWN: 0.1,
+    SHOOT_COOLDOWN: 0.5,
     BULLET_RANGE: 900,
     START_X: 50,
     MOVE_SPEED: 50,

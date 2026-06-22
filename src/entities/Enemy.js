@@ -205,10 +205,19 @@ export class Enemy {
 
         this.isDead = true;
         this.setState(ENEMY_STATES.DEAD);
-        this.sprite.body.setVelocity(0, 0);
+        this.sprite.setTint(0xaa0000);
+        this.sprite.body.setVelocity(0,0);
         this.sprite.body.enable = false;
-        this.sprite.setTint(0x555555);
-        this.updateAnimation();
+        
+        // Случайно выбираем одну из двух анимаций смерти
+        const deathAnims = ['soldier-death-1','soldier-death-2'];
+        const randomDeathAnim = Phaser.Utils.Array.GetRandom(deathAnims);
+        // Воспроизводим анимацию смерти
+        this.sprite.play(randomDeathAnim);
+        // После завершения анимации удаляем врага со сцены
+        this.sprite.on('animationcomplete', () => {
+            this.sprite.destroy();
+        });
     }
 
     updateAnimation() {

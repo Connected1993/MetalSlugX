@@ -81,6 +81,22 @@ export const PLAYER_ANIMATIONS = {
         FRAME_RATE: 10,
         REPEAT: 0,
     },
+    PLAYER_DEATH_1: {
+        KEY: 'player-death-1',
+        TEXTURE_KEY: ASSETS.PLAYER_DEATH_1.KEY,
+        START_FRAME: 0,
+        END_FRAME: 18,
+        FRAME_RATE: 12,
+        REPEAT: 0,
+    },
+    PLAYER_DEATH_2: {
+        KEY: 'player-death-2',
+        TEXTURE_KEY: ASSETS.PLAYER_DEATH_2.KEY,
+        START_FRAME: 0,
+        END_FRAME: 9,
+        FRAME_RATE: 12,
+        REPEAT: 0,
+    },
 };
 
 export const ENEMY_ANIMATIONS = {
@@ -107,6 +123,22 @@ export const ENEMY_ANIMATIONS = {
         END_FRAME: 6,
         FRAME_RATE: 6,
         REPEAT: -1,
+    },
+    SOLDIER_DEATH_1: {
+        KEY: 'soldier-death-1',
+        TEXTURE_KEY: ENEMY_ASSETS.SOLDIER_DEATH_1.KEY,
+        START_FRAME: 0,
+        END_FRAME: 8,
+        FRAME_RATE: 8,
+        REPEAT: 0,
+    },
+    SOLDIER_DEATH_2: {
+        KEY: 'soldier-death-2',
+        TEXTURE_KEY: ENEMY_ASSETS.SOLDIER_DEATH_2.KEY,
+        START_FRAME: 0,
+        END_FRAME: 7,
+        FRAME_RATE: 7,
+        REPEAT: 0,
     },
 };
 

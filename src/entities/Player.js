@@ -198,9 +198,25 @@ export class Player {
         }
 
         this.isDead = true;
-        this.sprite.setTint(0xaa0000);
+        this.isReloading = false;
+        this.isShooting = false;
+        this.isMoving = false;
+        this.isRunning = false;
+        this.isDown = false;
+        this.isJumping = false;
+        this.jumpVelocity = 0;
+        this.jumpPhase = 'dead';
+        this.sprite.clearTint();
         this.sprite.body.enable = false;
         this.muzzleDebug?.setVisible(false);
+
+        const deathAnimationKey = Math.random() < 0.5
+            ? ANIMATIONS.PLAYER_DEATH_1.KEY
+            : ANIMATIONS.PLAYER_DEATH_2.KEY;
+
+        if (this.scene.anims.exists(deathAnimationKey)) {
+            this.sprite.play(deathAnimationKey);
+        }
     }
 
     jump() {
