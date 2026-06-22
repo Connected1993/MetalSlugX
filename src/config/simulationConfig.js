@@ -1,5 +1,0 @@
-export const SIMULATION = {
-    TICK_RATE: 60,
-    FIXED_DELTA_MS: 1000 / 60,
-    MAX_STEPS_PER_FRAME: 5,
-};

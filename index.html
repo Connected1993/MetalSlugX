@@ -1,32 +1,167 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="ru">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Metal Slug X</title>
+        <title>Metal Slug X Online</title>
         <style>
-        /* Сброс стандартных отступов браузера */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+            :root {
+                color-scheme: dark;
+                font-family: Inter, Arial, sans-serif;
+                background: #101215;
+                color: #f4f6f8;
+            }
 
-        /* Тело страницы — чёрный фон, без прокрутки */
-        body {
-            background: #000;
-            overflow: hidden;
-        }
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
 
-        /* Контейнер игры — на весь экран */
-        #game {
-            width: 100vw;
-            height: 100vh;
-        }
-    </style>
+            body {
+                min-width: 320px;
+                min-height: 100vh;
+                overflow: hidden;
+                background: #101215;
+            }
+
+            button,
+            input {
+                min-height: 42px;
+                border: 1px solid #59616d;
+                border-radius: 6px;
+                font: inherit;
+            }
+
+            button {
+                padding: 0 16px;
+                background: #303741;
+                color: #ffffff;
+                cursor: pointer;
+            }
+
+            button:hover:not(:disabled) {
+                background: #414b58;
+            }
+
+            button:disabled {
+                cursor: wait;
+                opacity: 0.55;
+            }
+
+            input {
+                width: 100%;
+                padding: 0 12px;
+                background: #181c21;
+                color: #ffffff;
+                text-transform: uppercase;
+            }
+
+            #game {
+                width: 100vw;
+                height: 100vh;
+            }
+
+            .lobby-panel {
+                position: fixed;
+                inset: 0;
+                z-index: 20;
+                display: grid;
+                align-content: center;
+                width: min(100% - 32px, 420px);
+                margin: auto;
+                gap: 18px;
+            }
+
+            .lobby-panel h1 {
+                font-size: clamp(32px, 8vw, 54px);
+                line-height: 1;
+                color: #f5c542;
+            }
+
+            .lobby-status {
+                min-height: 24px;
+                color: #9ed9d0;
+            }
+
+            .lobby-status.error {
+                color: #ff7a70;
+            }
+
+            .primary-command {
+                background: #b8372f;
+                border-color: #e15a50;
+            }
+
+            .lobby-panel form {
+                display: grid;
+                gap: 8px;
+            }
+
+            .lobby-panel label {
+                color: #bec5ce;
+                font-size: 14px;
+            }
+
+            .join-row {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 8px;
+            }
+
+            .game-hud {
+                position: fixed;
+                top: 16px;
+                left: 16px;
+                z-index: 10;
+                display: grid;
+                gap: 8px;
+                pointer-events: none;
+            }
+
+            .hud-row {
+                display: flex;
+                min-height: 22px;
+                align-items: center;
+                gap: 4px;
+                color: #ffffff;
+                font-size: 12px;
+                font-weight: 700;
+                text-shadow: 0 1px 2px #000000;
+            }
+
+            .hud-row span {
+                width: 64px;
+            }
+
+            .hud-row img {
+                display: block;
+                object-fit: contain;
+            }
+
+            .match-status {
+                position: fixed;
+                top: 24px;
+                left: 50%;
+                z-index: 15;
+                transform: translateX(-50%);
+                padding: 10px 14px;
+                border: 1px solid #717b88;
+                border-radius: 6px;
+                background: #171b20;
+                color: #ffffff;
+                font-weight: 700;
+            }
+
+            @media (max-width: 480px) {
+                .join-row {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
     </head>
     <body>
         <div id="game"></div>
-        <script type="module" src="./src/index.js"></script>
+        <script type="module" src="/src/index.js"></script>
     </body>
 </html>

@@ -1,29 +1,19 @@
-/**
- * Конфигурация игры Phaser
- * Централизованное место для всех настроек игры, таких как размеры экрана, физика, сцены и т.д.
- */
-
 import Phaser from 'phaser';
-import { BootScene } from '../scenes/BootScene';;
-import { MainScene } from "../scenes/MainScene";
+import { BootScene } from '../scenes/BootScene.js';
+import { LobbyScene } from '../scenes/LobbyScene.js';
+import { MainScene } from '../scenes/MainScene.js';
 
 const gameConfig = {
-    type: Phaser.AUTO, // Phaser будет выбирать между WebGL и Canvas
+    type: Phaser.AUTO,
     parent: 'game',
     width: window.innerWidth,
     height: window.innerHeight,
+    backgroundColor: '#101215',
     render: {
-        pixelArt: true, // Включаем пиксельную графику
+        pixelArt: true,
+        antialias: false,
     },
-    physics: {
-        default: 'arcade', // Используем физику Arcade
-        arcade: {
-            gravity: { y:300 },
-            debug: false, 
-        },
-    },
-    // Регистрируем сцены, которые будут использоваться в игре
-    scene: [BootScene, MainScene]
-}
+    scene: [BootScene, LobbyScene, MainScene],
+};
 
 export default gameConfig;

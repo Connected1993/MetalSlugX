@@ -1,0 +1,86 @@
+import { ACTOR_STATES, ENTITY_KINDS, TEAMS } from '../shared/domain/constants.js';
+
+export const ACTOR_DEFINITIONS = Object.freeze([
+    Object.freeze({
+        id: 'commando',
+        kind: ENTITY_KINDS.PLAYER,
+        team: TEAMS.PLAYER,
+        visualProfileId: 'commando',
+        weaponId: 'commando-rifle',
+        collider: Object.freeze({ width: 24, height: 36 }),
+        weaponMount: Object.freeze({ x: 18, y: -22 }),
+        stats: Object.freeze({
+            maxHp: 5,
+            moveSpeed: 50,
+            runSpeed: 75,
+            jumpForce: 250,
+            gravity: 600,
+            damageCooldownMs: 350,
+        }),
+        initialState: ACTOR_STATES.IDLE,
+        deathVariants: 2,
+    }),
+    Object.freeze({
+        id: 'soldier',
+        kind: ENTITY_KINDS.ENEMY,
+        team: TEAMS.ENEMY,
+        visualProfileId: 'soldier',
+        weaponId: 'soldier-rifle',
+        aiProfileId: 'soldier-basic',
+        collider: Object.freeze({ width: 26, height: 36 }),
+        weaponMount: Object.freeze({ x: 18, y: -18 }),
+        stats: Object.freeze({
+            maxHp: 2,
+            moveSpeed: 30,
+            runSpeed: 30,
+            jumpForce: 0,
+            gravity: 0,
+            damageCooldownMs: 0,
+        }),
+        initialState: ACTOR_STATES.PATROL,
+        deathVariants: 2,
+    }),
+]);
+
+export const WEAPON_DEFINITIONS = Object.freeze([
+    Object.freeze({
+        id: 'commando-rifle',
+        projectileId: 'bullet',
+        damage: 1,
+        speed: 600,
+        range: 900,
+        cooldownMs: 500,
+        magazineSize: 40,
+        reloadMs: 1900,
+    }),
+    Object.freeze({
+        id: 'soldier-rifle',
+        projectileId: 'bullet',
+        damage: 1,
+        speed: 220,
+        range: 420,
+        cooldownMs: 1200,
+        magazineSize: 12,
+        reloadMs: 1800,
+    }),
+]);
+
+export const PROJECTILE_DEFINITIONS = Object.freeze([
+    Object.freeze({
+        id: 'bullet',
+        visualProfileId: 'bullet',
+        collider: Object.freeze({ width: 28, height: 10 }),
+    }),
+]);
+
+export const AI_DEFINITIONS = Object.freeze([
+    Object.freeze({
+        id: 'soldier-basic',
+        visionRange: 260,
+        visionExitBuffer: 60,
+        attackRange: 170,
+        attackExitBuffer: 26,
+        targetYTolerance: 80,
+        patrolWaitMs: 1200,
+    }),
+]);

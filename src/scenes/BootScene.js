@@ -1,100 +1,69 @@
-/**
- * BootScene.js - Сцена загрузки ресурсов
- *
- * Загружает все ассеты (атласы, спрайтшиты, данные карт) перед запуском игры.
- * После загрузки переходит в MainScene.
- */
-
 import Phaser from 'phaser';
-import { AnimationRegistry } from '../assets/AnimationRegistry.js';
-import { ASSETS, ENEMY_ASSETS } from '../config/assets.js';
-import { LEVELS } from '../config/levelConfig.js';
+import { AnimationRegistry } from '../client/rendering/AnimationRegistry.js';
+import { CLIENT_REGISTRY_KEYS } from '../config/runtimeConfig.js';
+import {
+    ANIMATION_MANIFEST,
+    ASSET_MANIFEST,
+    VISUAL_PROFILES,
+} from '../data/visualManifest.js';
+import { createGameRegistry } from '../shared/domain/createGameRegistry.js';
 
+/** Загружает data-driven ассеты и создаёт клиентский реестр перед открытием lobby. */
 export class BootScene extends Phaser.Scene {
+    /** Регистрирует сцену загрузки под стабильным Phaser-ключом. */
     constructor() {
         super({ key: 'BootScene' });
     }
 
+    /** Загружает все текстуры и atlas-данные клиентского манифеста. */
     preload() {
-        this.load.atlas(
-            ASSETS.LEVEL1_BG.KEY,
-            ASSETS.LEVEL1_BG.IMAGE,
-            ASSETS.LEVEL1_BG.JSON
-        );
-
-        const atlasMapPath = 'src/data/';
-        this.loadAssetCollection(ASSETS, atlasMapPath);
-        this.loadAssetCollection(ENEMY_ASSETS, atlasMapPath);
-        this.load.json(LEVELS.MISSION1.KEY, LEVELS.MISSION1.JSON);
+        ASSET_MANIFEST.forEach(asset => this.loadAsset(asset));
     }
 
+    /** Добавляет mapped-кадры, создаёт анимации и запускает lobby. */
     create() {
-        this.addSpriteMapFrames(ASSETS);
-        this.addSpriteMapFrames(ENEMY_ASSETS);
-        new AnimationRegistry(this).createAll();
-        this.scene.start('MainScene');
+        ASSET_MANIFEST.filter(asset => asset.type === 'mapped').forEach(asset => this.addMappedFrames(asset));
+        new AnimationRegistry(this, ANIMATION_MANIFEST).createAll();
+        const definitions = createGameRegistry({ visuals: VISUAL_PROFILES });
+        this.registry.set(CLIENT_REGISTRY_KEYS.DEFINITIONS, definitions);
+        this.scene.start('LobbyScene');
     }
 
-    loadAssetCollection(assetCollection, atlasMapPath) {
-        const defaultPath = '/sprites/player1/';
-
-        Object.values(assetCollection).forEach(asset => {
-            const assetPath = asset.PATH ? asset.PATH : defaultPath;
-
-            if (asset.SPRITE_MAP) {
-                this.load.image(asset.KEY, assetPath + asset.IMAGE);
-                this.load.json(`${asset.KEY}-map`, atlasMapPath + asset.SPRITE_MAP);
-                return;
-            }
-
-            if (asset.FRAME_WIDTH && asset.FRAME_HEIGHT) {
-                this.load.spritesheet(asset.KEY, assetPath + asset.IMAGE, {
-                    frameWidth: asset.FRAME_WIDTH,
-                    frameHeight: asset.FRAME_HEIGHT,
-                });
-                return;
-            }
-
-            if (asset.IMAGE?.endsWith('.svg')) {
-                this.load.svg(asset.KEY, assetPath + asset.IMAGE, {
-                    width: 60,
-                    height: 60,
-                });
-                return;
-            }
-
-            if (asset.IMAGE && !asset.JSON) {
-                this.load.image(asset.KEY, assetPath + asset.IMAGE);
-            }
-        });
-    }
-
-    addSpriteMapFrames(assetCollection) {
-        Object.values(assetCollection).forEach(asset => {
-            if (!asset.SPRITE_MAP) {
-                return;
-            }
-
-            const mapData = this.cache.json.get(`${asset.KEY}-map`);
-            const texture = this.textures.get(asset.KEY);
-
-            if (!mapData || !texture) {
-                return;
-            }
-
-            this.sortSpriteMapFrames(mapData).forEach((sprite, index) => {
-                texture.add(index, 0, sprite.x, sprite.y, sprite.width, sprite.height);
+    /** Выбирает Phaser-loader согласно типу data-driven ассета. */
+    loadAsset(asset) {
+        if (asset.type === 'atlas') {
+            this.load.atlas(asset.id, asset.imageUrl, asset.dataUrl);
+            return;
+        }
+        if (asset.type === 'spritesheet') {
+            this.load.spritesheet(asset.id, asset.imageUrl, {
+                frameWidth: asset.frameWidth,
+                frameHeight: asset.frameHeight,
             });
+            return;
+        }
+        this.load.image(asset.id, asset.imageUrl);
+    }
+
+    /** Добавляет произвольные прямоугольные кадры mapped-текстуры в Phaser. */
+    addMappedFrames(asset) {
+        const texture = this.textures.get(asset.id);
+        this.sortFrames(asset.frameMap).forEach((frame, index) => {
+            texture.add(index, 0, frame.x, frame.y, frame.width, frame.height);
         });
     }
 
-    sortSpriteMapFrames(mapData) {
-        return [...mapData].sort((a, b) => this.getFrameNumber(a) - this.getFrameNumber(b));
+    /** Сортирует именованные кадры и сохраняет исходный порядок безымянных кадров. */
+    sortFrames(frames) {
+        return frames
+            .map((frame, index) => ({ frame, order: this.getFrameOrder(frame, index) }))
+            .sort((left, right) => left.order - right.order)
+            .map(entry => entry.frame);
     }
 
-    getFrameNumber(sprite) {
-        const match = /^frame(\d+)$/i.exec(sprite.name ?? '');
-        return match ? Number(match[1]) : 0;
+    /** Извлекает числовой суффикс frame-name либо возвращает исходный индекс. */
+    getFrameOrder(frame, fallbackIndex) {
+        const match = /^frame(\d+)$/i.exec(frame.name ?? '');
+        return match ? Number(match[1]) : fallbackIndex;
     }
-
 }
