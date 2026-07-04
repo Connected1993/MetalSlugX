@@ -1,99 +1,341 @@
 # Metal Slug X Online
 
-Online side-scroller built with Phaser, Vite, an authoritative Node.js WebSocket server, and a shared deterministic simulation.
+Проект переведен на online-мультиплеер с авторитетным Node.js WebSocket-сервером.
+Клиент на Phaser только собирает ввод игрока, показывает снапшоты сервера и рисует интерфейс.
 
-## Architecture
+## Что есть сейчас
+
+- Только online-режим.
+- Матч рассчитан на двух игроков.
+- Сервер управляет движением, врагами, оружием, снарядами, уроном и завершением уровня.
+- Клиент не создает игровые сущности сам, а отображает состояние сервера.
+- Новый игрок, враг, оружие, спрайт или уровень добавляется через definitions и manifests.
+
+## Структура проекта
 
 ```text
 src/
-  client/
-    input/       # Keyboard to InputCommand adapter
-    network/     # WebSocket client and snapshot interpolation
-    rendering/   # Phaser views, animations, level and camera
-    ui/          # Lobby, HUD and match status DOM
-  config/        # Runtime, network, rendering and input settings
-  data/          # Actor, weapon, projectile, visual and level definitions
-  scenes/        # Boot, lobby and online game composition
-  server/        # GameServer, RoomManager and authoritative GameRoom
+  client/        # ввод, WebSocket-клиент, интерполяция, Phaser-рендер, HUD
+  config/        # runtime-настройки, сеть, управление, HUD, рендер
+  data/          # gameplay definitions, visual manifest, уровни
+  scenes/        # BootScene, LobbyScene, MainScene
+  server/        # GameServer, RoomManager, GameRoom
   shared/
-    domain/      # Contracts, identifiers, registries and entity factory
-    protocol/    # Versioned network messages and validation
-    simulation/  # Phaser-independent GameWorld and gameplay systems
+    domain/      # контракты, константы, registry, factory
+    protocol/    # типы сообщений и валидация протокола
+    simulation/  # чистая серверная симуляция без Phaser
+tests/           # unit, integration, e2e тесты
+scripts/         # проверки проекта
 ```
 
-The server is the only authority for movement, AI, weapons, projectiles, damage, death, and level progression. The browser sends input and renders interpolated snapshots.
+## Установка
 
-## Start
-
-Install dependencies:
+Нужен Node.js и npm.
 
 ```powershell
 npm install
 ```
 
-Run the WebSocket server:
+## Локальный запуск для разработки
+
+Открой первый терминал и запусти WebSocket-сервер:
 
 ```powershell
 npm run server
 ```
 
-Run Vite in another terminal:
+По умолчанию сервер слушает:
+
+```text
+ws://127.0.0.1:8100
+```
+
+Открой второй терминал и запусти Vite:
 
 ```powershell
 npm run dev
 ```
 
-Open the displayed Vite URL in two browsers. Create a room in the first browser and join its code from the second.
+Открой адрес, который покажет Vite, например:
 
-For a remote server, set the client URL before starting Vite:
-
-```powershell
-$env:VITE_WS_URL='wss://example.com/game'
-npm run dev
+```text
+http://127.0.0.1:5173/
 ```
 
-The server port uses `PORT`; its default is defined in `src/config/runtimeConfig.js`.
+## Как запустить кооператив
 
-## Controls
+1. Запусти `npm run server`.
+2. Запусти `npm run dev`.
+3. Открой игру в первом браузере или вкладке.
+4. Нажми создание комнаты.
+5. Скопируй код комнаты.
+6. Открой игру во втором браузере, вкладке или на другом компьютере.
+7. Введи код комнаты и подключись.
+8. Матч стартует автоматически, когда в комнате будет два игрока.
 
-| Key | Action |
+Каждый браузер управляет только своим игроком.
+
+## Как запустить одному
+
+Отдельного offline solo-режима сейчас нет.
+После рефакторинга игра запускается через online-комнату.
+
+Для теста одному человеку:
+
+1. Запусти сервер и Vite.
+2. Открой две вкладки или два разных браузера.
+3. В первой вкладке создай комнату.
+4. Во второй вкладке подключись по коду комнаты.
+5. Играй за первого игрока в одной вкладке и за второго игрока в другой.
+
+Если нужен настоящий solo-режим, его нужно добавить отдельной доработкой:
+
+- разрешить старт комнаты с одним игроком;
+- не создавать второго активного игрока на уровне;
+- адаптировать завершение уровня под одного игрока;
+- проверить AI, камеру и HUD для одного участника.
+
+## Управление
+
+| Клавиша | Действие |
 | --- | --- |
-| `A` / `D` | Move |
-| `W` | Jump |
-| `S` | Crouch |
-| `Shift` | Run |
-| `Space` | Shoot |
-| `R` | Reload |
+| `A` / `D` | Движение влево и вправо |
+| `W` | Прыжок |
+| `S` | Присесть |
+| `Shift` | Бег |
+| `Space` | Стрельба |
+| `R` | Перезарядка |
 
-Every browser controls only its server-assigned player.
+## Настройка на сервере
 
-## Adding Content
+### 1. Подготовь проект
 
-Gameplay definitions live in `src/data/gameDefinitions.js`. Add actor statistics, AI profiles, weapons, or projectile types there using unique IDs.
+На сервере должны быть установлены Node.js и npm.
 
-Client textures, frame maps, animations, and state mappings live in `src/data/visualManifest.js`. Changing a sprite does not require changing simulation code.
+```bash
+git clone <repo-url>
+cd <project-folder>
+npm install
+```
 
-Levels live in `src/data/levels/`. A level defines bounds, background, ground line, spawn definitions, rules, triggers, and `nextLevelId`. Register new level modules in `src/shared/domain/createGameRegistry.js`.
+Если проект переносится архивом, просто распакуй его и выполни `npm install` в папке проекта.
 
-All references are validated by `DefinitionRegistry` before a match starts. Missing weapons, projectiles, AI profiles, visuals, or levels fail with a specific configuration error.
+### 2. Выбери адрес WebSocket
 
-## Quality Checks
+Клиент должен знать публичный WebSocket-адрес сервера.
+
+Для обычного HTTP:
+
+```text
+ws://your-domain.com:8100
+```
+
+Для HTTPS нужен защищенный WebSocket:
+
+```text
+wss://your-domain.com/ws
+```
+
+Важно: если сайт открыт через `https://`, браузер обычно блокирует подключение к `ws://`.
+В таком случае нужен `wss://` через reverse proxy.
+
+### 3. Собери клиент под адрес сервера
+
+Перед сборкой укажи `VITE_WS_URL`.
+
+PowerShell:
+
+```powershell
+$env:VITE_WS_URL='wss://your-domain.com/ws'
+npm run build
+```
+
+Bash:
+
+```bash
+VITE_WS_URL='wss://your-domain.com/ws' npm run build
+```
+
+Готовая статика появится в папке:
+
+```text
+dist/
+```
+
+### 4. Запусти WebSocket-сервер
+
+По умолчанию используется порт `8100`.
+
+PowerShell:
+
+```powershell
+npm run server
+```
+
+Bash:
+
+```bash
+npm run server
+```
+
+Чтобы указать другой порт:
+
+PowerShell:
+
+```powershell
+$env:PORT='8100'
+npm run server
+```
+
+Bash:
+
+```bash
+PORT=8100 npm run server
+```
+
+### 5. Раздай статические файлы
+
+Папку `dist/` можно отдавать через nginx, Apache, Caddy или любой static hosting.
+
+Пример минимальной схемы:
+
+```text
+браузер -> HTTPS сайт -> dist/
+браузер -> WSS /ws -> Node.js WebSocket server
+```
+
+## Пример nginx для HTTPS и WSS
+
+Пример показывает идею настройки. Пути, домен и сертификаты нужно заменить на свои.
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name your-domain.com;
+
+    ssl_certificate /etc/letsencrypt/live/your-domain.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/your-domain.com/privkey.pem;
+
+    root /var/www/metal-slug-x/dist;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location /ws {
+        proxy_pass http://127.0.0.1:8100;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "Upgrade";
+        proxy_set_header Host $host;
+    }
+}
+```
+
+При такой схеме клиент нужно собирать так:
+
+```bash
+VITE_WS_URL='wss://your-domain.com/ws' npm run build
+```
+
+## Что менять для контента
+
+Gameplay-данные находятся здесь:
+
+```text
+src/data/gameDefinitions.js
+```
+
+Там добавляются:
+
+- игроки;
+- враги;
+- оружие;
+- снаряды;
+- AI-профили.
+
+Визуальные профили и ассеты находятся здесь:
+
+```text
+src/data/visualManifest.js
+```
+
+Там меняются:
+
+- текстуры;
+- spritesheet-настройки;
+- анимации;
+- соответствие игровых состояний анимациям.
+
+Уровни находятся здесь:
+
+```text
+src/data/levels/
+```
+
+После добавления нового уровня зарегистрируй его в:
+
+```text
+src/shared/domain/createGameRegistry.js
+```
+
+## Где менять количество игроков
+
+Основная настройка находится в:
+
+```text
+src/config/runtimeConfig.js
+```
+
+```js
+MAX_PLAYERS_PER_ROOM: 2
+```
+
+Сейчас проект рассчитан на значение `2`.
+Простая замена на `1` не является полноценным solo-режимом, потому что уровень и логика прогресса тоже рассчитаны на двух online-игроков.
+
+## Проверки перед отправкой изменений
+
+Запусти:
 
 ```powershell
 npm run lint
 npm run check:docs
 npm run test
 npm run test:integration
-npm run test:e2e
 npm run build
 ```
 
-Run everything:
+Полная проверка без e2e:
 
 ```powershell
 npm run check
 ```
 
-`check:docs` requires Russian JSDoc descriptions of 1–20 words for every class, constructor, method, and named function.
+E2E-проверка:
 
-Gameplay and network code reject unexplained numeric literals through ESLint. Tunable numbers belong in runtime configuration or data definitions.
+```powershell
+npm run test:e2e
+```
+
+## Что делать дальше
+
+Рекомендуемый порядок доработок:
+
+1. Довести настоящий solo-режим, если он нужен.
+2. Добавить экран выбора персонажа перед подключением к комнате.
+3. Добавить reconnect после краткого разрыва соединения.
+4. Добавить список публичных комнат или matchmaking.
+5. Добавить новые уровни через `src/data/levels/`.
+6. Вынести баланс оружия, врагов и уровней в отдельные JSON-файлы, если нужен удобный редактор.
+7. Настроить production-запуск через PM2, systemd или Docker.
+8. Подключить CI с командами `lint`, `check:docs`, `test`, `test:integration`, `build`.
+
+## Важные ограничения
+
+- Local co-op на одной клавиатуре удален.
+- Сервер закрывает комнату при отключении игрока.
+- Client prediction и rollback пока не реализованы.
+- Phaser нельзя импортировать в `src/shared/simulation` и `src/server`.
+- Настраиваемые числа нужно хранить в config или definitions, а не писать прямо в игровой логике.
