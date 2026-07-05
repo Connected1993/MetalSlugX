@@ -61,6 +61,7 @@ export const HUD = Object.freeze({
 export const INPUT = Object.freeze({
     MIN_AXIS: -1,
     MAX_AXIS: 1,
+    JUMP_ON_HOLD: true,
     BINDINGS: Object.freeze({
         up: 'W',
         down: 'S',

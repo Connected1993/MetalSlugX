@@ -23,7 +23,7 @@ export class KeyboardInputSource {
             ...createNeutralInput(this.sequence),
             moveX,
             aimX: this.aimX,
-            jumpPressed: Phaser.Input.Keyboard.JustDown(this.keys.up),
+            jumpPressed: INPUT.JUMP_ON_HOLD ? this.keys.up.isDown : Phaser.Input.Keyboard.JustDown(this.keys.up),
             crouch: this.keys.down.isDown,
             run: this.keys.run.isDown,
             shootPressed: this.keys.shoot.isDown,
