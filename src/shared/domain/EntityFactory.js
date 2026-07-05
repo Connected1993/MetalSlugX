@@ -79,6 +79,7 @@ export class EntityFactory {
             definitionId: weaponId,
             ammo: definition.magazineSize,
             cooldownMs: 0,
+            shootStateRemainingMs: 0,
             reloadRemainingMs: 0,
         };
     }

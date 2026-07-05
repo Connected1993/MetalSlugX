@@ -14,6 +14,7 @@ export class WeaponSystem {
     updateActorWeapon(world, actor, deltaMs) {
         const weapon = world.registry.getWeapon(actor.weapon.definitionId);
         actor.weapon.cooldownMs = Math.max(0, actor.weapon.cooldownMs - deltaMs);
+        actor.weapon.shootStateRemainingMs = Math.max(0, actor.weapon.shootStateRemainingMs - deltaMs);
 
         if (actor.weapon.reloadRemainingMs > 0) {
             actor.weapon.reloadRemainingMs = Math.max(0, actor.weapon.reloadRemainingMs - deltaMs);
@@ -26,15 +27,21 @@ export class WeaponSystem {
             this.startReload(actor, weapon);
             return;
         }
-
-        if (!actor.intent.shootPressed || actor.weapon.cooldownMs > 0) return;
-        this.fire(world, actor, weapon);
+        
+        // Если актёр пытается стрелять и оружие готово, создаём снаряд и применяем состояние стрельбы.
+        if (actor.intent.shootPressed && actor.weapon.cooldownMs <= 0) {
+            this.fire(world, actor, weapon);
+            return;
+        }
+        // Если актёр всё ещё в состоянии стрельбы, продолжаем применять соответствующее состояние.
+        if (actor.weapon.shootStateRemainingMs > 0) this.applyShootingState(actor);
     }
 
     /** Запускает перезарядку неполного магазина и устанавливает соответствующее состояние. */
     startReload(actor, weapon) {
         if (actor.weapon.ammo >= weapon.magazineSize) return;
         actor.weapon.reloadRemainingMs = weapon.reloadMs;
+        actor.weapon.shootStateRemainingMs = 0;
         actor.state = ACTOR_STATES.RELOAD;
     }
 
@@ -53,6 +60,7 @@ export class WeaponSystem {
 
         actor.weapon.ammo -= 1;
         actor.weapon.cooldownMs = weapon.cooldownMs;
+        actor.weapon.shootStateRemainingMs = weapon.shootStateMs;
         this.applyShootingState(actor);
         world.events.push({
             type: WORLD_EVENT_TYPES.PROJECTILE_FIRED,

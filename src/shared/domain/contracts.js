@@ -19,6 +19,7 @@
  * @property {number} speed
  * @property {number} range
  * @property {number} cooldownMs
+ * @property {number} shootStateMs
  * @property {number} magazineSize
  * @property {number} reloadMs
  */
