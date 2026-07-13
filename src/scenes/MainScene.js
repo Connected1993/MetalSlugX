@@ -11,8 +11,11 @@ import {
     CLIENT,
     CLIENT_REGISTRY_KEYS,
     SIMULATION,
+    GAME_MODE,
+    OFFLINE,
 } from '../config/runtimeConfig.js';
 import { NETWORK_MESSAGE_TYPES } from '../shared/protocol/NetworkProtocol.js';
+import { LocalGameSession } from '../client/game/LocalGameSession.js';
 
 /** Связывает online-ввод, снапшоты, Phaser-рендер, камеру и HUD без расчёта игрового мира. */
 export class MainScene extends Phaser.Scene {
@@ -24,9 +27,11 @@ export class MainScene extends Phaser.Scene {
     }
 
     /** Принимает назначенные сервером идентификаторы уровня и локального игрока. */
-    init({ levelId, playerId }) {
+    init({ mode = GAME_MODE.ONLINE, levelId, playerId }) {
+        this.mode = mode;
         this.levelId = levelId;
         this.playerId = playerId;
+        this.localMatchFinished = false;
     }
 
     /** Создаёт клиентские подсистемы и подписывается на авторитетные сообщения комнаты. */
@@ -34,8 +39,25 @@ export class MainScene extends Phaser.Scene {
         this.definitions = this.registry.get(CLIENT_REGISTRY_KEYS.DEFINITIONS);
         this.network = this.registry.get(CLIENT_REGISTRY_KEYS.NETWORK);
         if (!this.definitions || !this.network) throw new Error('Online session is not initialized');
+        if (this.mode === GAME_MODE.ONLINE && !this.network) {
+            throw new Error('Online session is not initialized');
+        }
+        this.session = this.mode === GAME_MODE.OFFLINE ? new LocalGameSession({
+            // передаём определения и уровень, чтобы симуляция могла создать мир без сервера
+            registry: this.definitions,
+            levelId: this.levelId,
+        }) : this.network;
 
-        this.snapshotBuffer = new SnapshotBuffer();
+        if (this.mode === GAME_MODE.OFFLINE) {
+            this.playerId = this.session.playerId;
+        }
+
+        this.snapshotBuffer = new SnapshotBuffer({
+            interpolationDelayMs: this.mode === GAME_MODE.OFFLINE
+            // в оффлайне нет задержки, чтобы игрок видел мгновенный отклик на ввод
+                ? OFFLINE.INTERPOLATION_DELAY_MS
+                : CLIENT.INTERPOLATION_DELAY_MS,
+        });
         this.inputSource = new KeyboardInputSource(this);
         this.levelRenderer = new LevelRenderer(this);
         this.cameraController = new CameraController(this);
@@ -43,7 +65,17 @@ export class MainScene extends Phaser.Scene {
         this.hud = new HudView();
         this.matchStatus = new MatchStatusView();
         this.loadLevel(this.levelId);
-        this.registerNetworkHandlers();
+        // подписываемся на события локальной симуляции, если это оффлайн-матч
+        if (this.mode === GAME_MODE.OFFLINE) {
+            this.unsubscribe.push(
+                this.session.onSnapshot(snapshot => {
+                    this.snapshotBuffer.push(snapshot);
+                })
+            );
+        } else {
+            // подписываемся на события сетевого протокола, если это online-матч
+            this.registerNetworkHandlers();
+        }
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
     }
 
@@ -65,6 +97,10 @@ export class MainScene extends Phaser.Scene {
         let steps = 0;
         while (this.inputAccumulatorMs >= SIMULATION.FIXED_DELTA_MS && steps < CLIENT.MAX_INPUT_STEPS_PER_FRAME) {
             this.network.sendInput(this.inputSource.read());
+            if (this.mode === GAME_MODE.OFFLINE) {
+                // в оффлайне симуляция выполняется локально без сервера
+                this.session.update(SIMULATION.FIXED_DELTA_MS);
+            }
             this.inputAccumulatorMs -= SIMULATION.FIXED_DELTA_MS;
             steps += 1;
         }
@@ -115,5 +151,9 @@ export class MainScene extends Phaser.Scene {
         this.levelRenderer?.destroy();
         this.hud?.destroy();
         this.matchStatus?.destroy();
+        // удаляем подписки локальной симуляции, если это оффлайн-матч
+        if (this.mode === GAME_MODE.OFFLINE) {
+            this.session?.destroy();
+        }
     }
 }

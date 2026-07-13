@@ -15,7 +15,7 @@ import { WeaponSystem } from './WeaponSystem.js';
 /** Выполняет независимую от Phaser авторитетную симуляцию зарегистрированного игрового мира. */
 export class GameWorld {
     /** Создаёт системы, генератор случайности и загружает начальный уровень. */
-    constructor({ registry, levelId, seed }) {
+    constructor({ registry, levelId, seed, activePlayerCount = NETWORK.MAX_PLAYERS_PER_ROOM }) {
         this.registry = registry;
         this.factory = new EntityFactory(registry);
         this.random = new SeededRandom(seed);
@@ -26,7 +26,7 @@ export class GameWorld {
         this.status = WORLD_STATES.RUNNING;
         this.nextProjectileNumber = 1;
         this.completionRemainingMs = null;
-        this.minimumGroupSize = NETWORK.MAX_PLAYERS_PER_ROOM;
+        this.minimumGroupSize = activePlayerCount;
         this.inputSystem = new InputSystem();
         this.aiSystem = new AISystem();
         this.movementSystem = new MovementSystem();
@@ -51,7 +51,8 @@ export class GameWorld {
         this.actors.clear();
         this.projectiles.clear();
         this.completionRemainingMs = null;
-        [...this.level.playerSpawns, ...this.level.enemySpawns].forEach(spawn => {
+        const playerSpawns = this.level.playerSpawns.slice(0, this.activePlayerCount);
+        [...playerSpawns, ...this.level.enemySpawns].forEach(spawn => {
             const actor = this.factory.createActor(spawn, this.groundLine);
             this.actors.set(actor.id, actor);
         });
@@ -81,7 +82,7 @@ export class GameWorld {
 
     /** Возвращает идентификаторы игроков в порядке spawn-точек текущего уровня. */
     getPlayerIds() {
-        return this.level.playerSpawns.map(spawn => spawn.id);
+        return this.level.playerSpawns.slice(0, this.activePlayerCount).map(spawn => spawn.id);
     }
 
     /** Создаёт снаряд с уникальным серверным идентификатором и сохраняет его в мире. */

@@ -5,7 +5,7 @@ import {
     NetworkClient,
     resolveWebSocketUrl,
 } from '../client/network/NetworkClient.js';
-import { CLIENT_REGISTRY_KEYS } from '../config/runtimeConfig.js';
+import { CLIENT_REGISTRY_KEYS, GAME, GAME_MODE } from '../config/runtimeConfig.js';
 import { NETWORK_MESSAGE_TYPES } from '../shared/protocol/NetworkProtocol.js';
 
 /** Управляет подключением, созданием комнаты и переходом в online-матч. */
@@ -24,6 +24,7 @@ export class LobbyScene extends Phaser.Scene {
         this.unsubscribe = [];
         this.registerNetworkHandlers();
         this.view.setActions({
+            onSolo: () => this.startOffline(),
             onCreate: () => this.createRoom(),
             onJoin: roomId => this.joinRoom(roomId),
         });
@@ -31,6 +32,16 @@ export class LobbyScene extends Phaser.Scene {
             .then(() => this.view.showReady())
             .catch(() => this.view.showError('Сервер недоступен'));
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
+    }
+
+    /** Запускает одиночный матч без подключения к серверу. */
+    startOffline() {
+        this.network.disconnect();
+
+        this.scene.start('MainScene', {
+            mode: GAME_MODE.OFFLINE,
+            levelId: GAME.INITIAL_LEVEL_ID,
+        });
     }
 
     /** Подписывает lobby на назначения комнаты, состояние, запуск и ошибки сервера. */
@@ -64,6 +75,7 @@ export class LobbyScene extends Phaser.Scene {
     /** Передаёт назначение игрока и уровня игровой сцене. */
     startGame(message) {
         this.scene.start('MainScene', {
+            mode: GAME_MODE.ONLINE,
             levelId: message.levelId,
             playerId: this.network.playerId,
         });

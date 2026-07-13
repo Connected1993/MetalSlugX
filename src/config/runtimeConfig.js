@@ -1,3 +1,13 @@
+export const GAME_MODE = Object.freeze({
+    OFFLINE: 'offline',
+    ONLINE: 'online',
+});
+
+export const OFFLINE = Object.freeze({
+    PLAYER_COUNT: 1,
+    INTERPOLATION_DELAY_MS: 0,
+});
+
 export const MATH = Object.freeze({
     MILLISECONDS_PER_SECOND: 1000,
     HALF: 0.5,
