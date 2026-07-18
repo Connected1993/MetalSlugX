@@ -41,6 +41,7 @@ export class CombatSystem {
     applyHit(world, projectile, actor) {
         actor.hp = Math.max(0, actor.hp - projectile.damage);
         actor.damageCooldownMs = actor.stats.damageCooldownMs;
+        actor.hitFlashRemainingMs = actor.stats.hitFlashMs;
         projectile.dead = true;
         world.events.push({
             type: WORLD_EVENT_TYPES.ACTOR_HIT,

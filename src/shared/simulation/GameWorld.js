@@ -1,4 +1,4 @@
-import { NETWORK, SIMULATION } from '../../config/runtimeConfig.js';
+import { MATH, NETWORK, SIMULATION } from '../../config/runtimeConfig.js';
 import { EntityFactory } from '../domain/EntityFactory.js';
 import { ENTITY_KINDS, WORLD_STATES } from '../domain/constants.js';
 import { AISystem } from './AISystem.js';
@@ -17,6 +17,7 @@ export class GameWorld {
     /** Создаёт системы, генератор случайности и загружает начальный уровень. */
     constructor({ registry, levelId, seed, activePlayerCount = NETWORK.MAX_PLAYERS_PER_ROOM }) {
         this.registry = registry;
+        this.activePlayerCount = activePlayerCount;
         this.factory = new EntityFactory(registry);
         this.random = new SeededRandom(seed);
         this.actors = new Map();
@@ -85,6 +86,24 @@ export class GameWorld {
         return this.level.playerSpawns.slice(0, this.activePlayerCount).map(spawn => spawn.id);
     }
 
+    /** Вычисляет активную горизонтальную область снарядов вокруг живых игроков. */
+    getProjectileActiveBounds() {
+        const configuredWidth = this.level.rules.projectileActiveAreaWidth;
+        const players = this.getActors(ENTITY_KINDS.PLAYER).filter(player => !player.dead);
+        if (!configuredWidth || players.length === 0) return this.bounds;
+
+        const positions = players.map(player => player.x);
+        const centerX = (Math.min(...positions) + Math.max(...positions)) * MATH.HALF;
+        const width = Math.min(configuredWidth, this.bounds.maxX - this.bounds.minX);
+        const halfWidth = width * MATH.HALF;
+        const unclampedMinX = centerX - halfWidth;
+        const minX = Math.max(
+            this.bounds.minX,
+            Math.min(unclampedMinX, this.bounds.maxX - width),
+        );
+        return { minX, maxX: minX + width };
+    }
+
     /** Создаёт снаряд с уникальным серверным идентификатором и сохраняет его в мире. */
     spawnProjectile(payload) {
         const id = `projectile-${this.nextProjectileNumber}`;
@@ -122,6 +141,7 @@ export class GameWorld {
             maxHp: actor.maxHp,
             state: actor.state,
             dead: actor.dead,
+            hit: actor.hitFlashRemainingMs > 0,
             deathVariant: actor.deathVariant,
             weapon: {
                 id: actor.weapon.definitionId,

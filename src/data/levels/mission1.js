@@ -21,6 +21,7 @@ export const MISSION_1 = Object.freeze({
     cameraBounds: Object.freeze({ x: 0, y: 0, width: 2651, height: 264 }),
     rules: Object.freeze({
         maxPlayerDistance: 320,
+        projectileActiveAreaWidth: 470,
         completionDelayMs: 1000,
     }),
     playerSpawns: Object.freeze([

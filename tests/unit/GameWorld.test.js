@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAME, SIMULATION } from '../../src/config/runtimeConfig.js';
-import { ACTOR_STATES } from '../../src/shared/domain/constants.js';
+import { ACTOR_STATES, WORLD_STATES } from '../../src/shared/domain/constants.js';
 import { createGameRegistry } from '../../src/shared/domain/createGameRegistry.js';
 import { GameWorld } from '../../src/shared/simulation/GameWorld.js';
 import { createNeutralInput } from '../../src/shared/protocol/NetworkProtocol.js';
@@ -34,6 +34,41 @@ describe('GameWorld', () => {
         expect([...world.projectiles.values()][0].archetypeId).toBe('bullet');
     });
 
+    it('removes player projectiles before they hit enemies outside the active area', () => {
+        const world = createWorld();
+        world.actors.delete('enemy-0');
+        const offscreenEnemy = world.actors.get('enemy-1');
+        const initialHp = offscreenEnemy.hp;
+
+        world.step(SIMULATION.FIXED_DELTA_MS, new Map([
+            ['player-1', { ...createNeutralInput(1), shootPressed: true }],
+        ]));
+        for (let frame = 0; frame < SIMULATION.TICK_RATE; frame += 1) {
+            world.step(SIMULATION.FIXED_DELTA_MS);
+        }
+
+        expect(offscreenEnemy.hp).toBe(initialHp);
+        expect(world.projectiles.size).toBe(0);
+    });
+
+    it('publishes and clears the configured hit flash state', () => {
+        const world = createWorld();
+        const enemy = world.actors.get('enemy-0');
+        const projectile = {
+            ownerId: 'player-1',
+            damage: 1,
+            dead: false,
+        };
+
+        world.combatSystem.applyHit(world, projectile, enemy);
+        const hitSnapshot = world.createSnapshot(0);
+        expect(hitSnapshot.entities.find(entity => entity.id === enemy.id)?.hit).toBe(true);
+
+        world.lifecycleSystem.updateTimers(world, enemy.stats.hitFlashMs);
+        const clearedSnapshot = world.createSnapshot(0);
+        expect(clearedSnapshot.entities.find(entity => entity.id === enemy.id)?.hit).toBe(false);
+    });
+
     it('selects shooting states for standing, walking and running', () => {
         const standing = createWorld();
         standing.step(SIMULATION.FIXED_DELTA_MS, new Map([
@@ -63,6 +98,24 @@ describe('GameWorld', () => {
             ['player-1', createNeutralInput(2)],
         ]));
         expect(world.actors.get('player-1').state).toBe(ACTOR_STATES.SHOOT);
+    });
+
+    it('finishes the match and stops enemies after any player dies', () => {
+        const world = createWorld();
+        const player = world.actors.get('player-1');
+        const enemy = world.actors.get('enemy-0');
+        player.hp = 0;
+
+        world.step(SIMULATION.FIXED_DELTA_MS);
+        const stoppedAtX = enemy.x;
+        world.step(SIMULATION.FIXED_DELTA_MS);
+
+        expect(world.status).toBe(WORLD_STATES.FINISHED);
+        expect(enemy.x).toBe(stoppedAtX);
+        expect(world.events).toContainEqual({
+            type: 'game_finished',
+            reason: 'players_defeated',
+        });
     });
 
     it('reproduces deterministic snapshots for equal seed and input', () => {

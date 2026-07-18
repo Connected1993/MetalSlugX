@@ -12,7 +12,7 @@ export class EntityViewFactory {
         const sprite = this.scene.add.sprite(entity.x, entity.y, profile.defaultTextureKey)
             .setOrigin(profile.origin.x, profile.origin.y)
             .setDepth(profile.depth)
-            .setFlipX(entity.facing < 0);
+            .setFlipX(entity.facing !== profile.nativeFacing);
         return {
             id: entity.id,
             profileId: profile.id,

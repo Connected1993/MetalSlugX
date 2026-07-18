@@ -12,6 +12,17 @@
  */
 
 /**
+ * @typedef {Object} VisualProfile
+ * @property {string} id
+ * @property {string} defaultTextureKey
+ * @property {-1|1} nativeFacing
+ * @property {number=} hitTint
+ * @property {{x:number,y:number}} origin
+ * @property {number} depth
+ * @property {Object<string,string|string[]>} animations
+ */
+
+/**
  * @typedef {Object} WeaponDefinition
  * @property {string} id
  * @property {string} projectileId
@@ -45,6 +56,16 @@
  * @property {Array<Object>} entities
  * @property {Array<Object>} projectiles
  * @property {Array<Object>} events
+ */
+
+/**
+ * @typedef {Object} LevelDefinition
+ * @property {string} id
+ * @property {string|null} nextLevelId
+ * @property {{x:number,y:number,width:number,height:number}} bounds
+ * @property {{maxPlayerDistance:number,projectileActiveAreaWidth:number,completionDelayMs:number}} rules
+ * @property {Array<Object>} playerSpawns
+ * @property {Array<Object>} enemySpawns
  */
 
 export const CONTRACTS_DOCUMENTED = true;

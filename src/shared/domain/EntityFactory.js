@@ -32,6 +32,7 @@ export class EntityFactory {
             dead: false,
             grounded: true,
             damageCooldownMs: 0,
+            hitFlashRemainingMs: 0,
             deathVariant: 0,
             intent: this.createIntent(),
             weapon: this.createWeaponState(definition.weaponId),

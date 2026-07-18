@@ -32,8 +32,18 @@ export class EntityRenderer {
         }
         view ??= this.createView(entity);
         view.sprite.setPosition(entity.x, entity.y);
-        view.sprite.setFlipX(entity.facing < 0);
+        view.sprite.setFlipX(entity.facing !== view.profile.nativeFacing);
+        this.applyHitEffect(view, entity);
         this.applyAnimation(view, entity);
+    }
+
+    /** Подсвечивает получившую урон сущность цветом её визуального профиля. */
+    applyHitEffect(view, entity) {
+        if (entity.hit && view.profile.hitTint !== undefined) {
+            view.sprite.setTintFill(view.profile.hitTint);
+            return;
+        }
+        view.sprite.clearTint();
     }
 
     /** Создаёт отсутствующее представление и сохраняет его по идентификатору. */

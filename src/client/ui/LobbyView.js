@@ -8,8 +8,8 @@ export class LobbyView {
         this.root.className = 'lobby-panel';
         this.root.innerHTML = `
             <h1>Metal Slug X</h1>
-            <button class="primary-command" data-role="solo" type="button">Играть одному</button>
             <p class="lobby-status" data-role="status">Подключение...</p>
+            <button class="primary-command" data-role="solo" type="button">Играть одному</button>
             <button class="primary-command" data-role="create" type="button">Создать комнату</button>
             <form data-role="join">
                 <label for="room-code">Код комнаты</label>

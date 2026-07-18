@@ -6,6 +6,7 @@ export class LifecycleSystem {
     updateTimers(world, deltaMs) {
         world.actors.forEach(actor => {
             actor.damageCooldownMs = Math.max(0, actor.damageCooldownMs - deltaMs);
+            actor.hitFlashRemainingMs = Math.max(0, actor.hitFlashRemainingMs - deltaMs);
         });
     }
 
@@ -19,7 +20,7 @@ export class LifecycleSystem {
         });
 
         const players = world.getActors(ENTITY_KINDS.PLAYER);
-        if (players.length > 0 && players.every(player => player.dead)) {
+        if (players.some(player => player.dead)) {
             world.status = WORLD_STATES.FINISHED;
             world.events.push({ type: WORLD_EVENT_TYPES.GAME_FINISHED, reason: 'players_defeated' });
         }

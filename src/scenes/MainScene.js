@@ -16,6 +16,7 @@ import {
 } from '../config/runtimeConfig.js';
 import { NETWORK_MESSAGE_TYPES } from '../shared/protocol/NetworkProtocol.js';
 import { LocalGameSession } from '../client/game/LocalGameSession.js';
+import { WORLD_STATES } from '../shared/domain/constants.js';
 
 /** Связывает online-ввод, снапшоты, Phaser-рендер, камеру и HUD без расчёта игрового мира. */
 export class MainScene extends Phaser.Scene {
@@ -31,14 +32,15 @@ export class MainScene extends Phaser.Scene {
         this.mode = mode;
         this.levelId = levelId;
         this.playerId = playerId;
-        this.localMatchFinished = false;
+        this.matchFinished = false;
+        this.inputAccumulatorMs = 0;
     }
 
     /** Создаёт клиентские подсистемы и подписывается на авторитетные сообщения комнаты. */
     create() {
         this.definitions = this.registry.get(CLIENT_REGISTRY_KEYS.DEFINITIONS);
         this.network = this.registry.get(CLIENT_REGISTRY_KEYS.NETWORK);
-        if (!this.definitions || !this.network) throw new Error('Online session is not initialized');
+        if (!this.definitions) throw new Error('Game definitions are not initialized');
         if (this.mode === GAME_MODE.ONLINE && !this.network) {
             throw new Error('Online session is not initialized');
         }
@@ -82,13 +84,16 @@ export class MainScene extends Phaser.Scene {
     /** Отправляет ввод фиксированно и отображает интерполированное серверное состояние. */
     update(_time, deltaMs) {
         this.levelRenderer.update(deltaMs);
-        this.sendFixedInput(deltaMs);
+        if (!this.matchFinished) this.sendFixedInput(deltaMs);
         const snapshot = this.snapshotBuffer.sample();
         if (!snapshot) return;
         if (snapshot.levelId !== this.levelId) this.loadLevel(snapshot.levelId);
         this.entityRenderer.sync(snapshot);
         this.cameraController.follow(this.entityRenderer.getCameraTargets());
         this.hud.update(snapshot, this.playerId);
+        if (this.mode === GAME_MODE.OFFLINE && snapshot.status === WORLD_STATES.FINISHED) {
+            this.handleGameFinished({ events: snapshot.events });
+        }
     }
 
     /** Отправляет команды на частоте симуляции с ограничением догоняющих шагов. */
@@ -96,7 +101,7 @@ export class MainScene extends Phaser.Scene {
         this.inputAccumulatorMs += deltaMs;
         let steps = 0;
         while (this.inputAccumulatorMs >= SIMULATION.FIXED_DELTA_MS && steps < CLIENT.MAX_INPUT_STEPS_PER_FRAME) {
-            this.network.sendInput(this.inputSource.read());
+            this.session.sendInput(this.inputSource.read());
             if (this.mode === GAME_MODE.OFFLINE) {
                 // в оффлайне симуляция выполняется локально без сервера
                 this.session.update(SIMULATION.FIXED_DELTA_MS);
@@ -129,12 +134,36 @@ export class MainScene extends Phaser.Scene {
 
     /** Показывает результат завершённой авторитетной симуляции. */
     handleGameFinished(message) {
+        if (this.matchFinished) return;
+        this.matchFinished = true;
         const reason = message.events?.find(event => event.type === 'game_finished')?.reason;
-        this.matchStatus.show(reason === 'players_defeated' ? 'Mission failed' : 'Mission complete');
+        if (reason !== 'players_defeated') {
+            this.matchStatus.show('Миссия выполнена!');
+            return;
+        }
+        this.matchStatus.showResult({
+            message: 'Миссия провалена!',
+            actionLabel: 'Начать заново',
+            onAction: () => this.restartMatch(),
+        });
+    }
+
+    /** Перезапускает одиночный уровень либо возвращает online-команду в lobby. */
+    restartMatch() {
+        if (this.mode === GAME_MODE.OFFLINE) {
+            this.scene.restart({
+                mode: GAME_MODE.OFFLINE,
+                levelId: this.levelId,
+            });
+            return;
+        }
+        this.network.disconnect();
+        this.scene.start('LobbyScene');
     }
 
     /** Показывает закрытие комнаты и возвращает пользователя в lobby. */
     handleRoomClosed(message) {
+        if (this.matchFinished) return;
         this.matchStatus.show(`Room closed: ${message.reason}`);
         this.time.delayedCall(CLIENT.ROOM_CLOSE_RETURN_DELAY_MS, () => {
             this.network.disconnect();
