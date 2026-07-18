@@ -59,7 +59,13 @@ export const VISUAL_PROFILES = Object.freeze([
         id: 'commando',
         defaultTextureKey: 'player-idle-sheet',
         nativeFacing: 1,
-        hitTint: 0xffffff,
+        hitOutline: Object.freeze({
+            color: 0xff0000,
+            // толщина контура
+            thickness: 1,
+            // глубина слоя
+            depthOffset: 1,
+        }),
         origin: Object.freeze({ x: 0.5, y: 1 }),
         depth: 10,
         animations: Object.freeze({
@@ -80,7 +86,13 @@ export const VISUAL_PROFILES = Object.freeze([
         id: 'soldier',
         defaultTextureKey: 'soldier-run-sheet',
         nativeFacing: -1,
-        hitTint: 0xffffff,
+        hitOutline: Object.freeze({
+            color: 0xff0000,
+            // толщина контура
+            thickness: 1,
+            // глубина слоя
+            depthOffset: 1,
+        }),
         origin: Object.freeze({ x: 0.5, y: 1 }),
         depth: 10,
         animations: Object.freeze({

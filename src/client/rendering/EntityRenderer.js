@@ -16,7 +16,7 @@ export class EntityRenderer {
         entities.forEach(entity => this.updateEntity(entity));
         this.views.forEach((view, id) => {
             if (activeIds.has(id)) return;
-            view.sprite.destroy();
+            this.destroyView(view);
             this.views.delete(id);
         });
         this.entities = snapshot.entities;
@@ -26,24 +26,42 @@ export class EntityRenderer {
     updateEntity(entity) {
         let view = this.views.get(entity.id);
         if (view && view.profileId !== entity.visualProfileId) {
-            view.sprite.destroy();
+            this.destroyView(view);
             this.views.delete(entity.id);
             view = null;
         }
         view ??= this.createView(entity);
         view.sprite.setPosition(entity.x, entity.y);
         view.sprite.setFlipX(entity.facing !== view.profile.nativeFacing);
+        this.updateOutlinePosition(view, entity);
         this.applyHitEffect(view, entity);
         this.applyAnimation(view, entity);
     }
 
-    /** Подсвечивает получившую урон сущность цветом её визуального профиля. */
+    /** Размещает копии контура вокруг основного спрайта сущности. */
+    updateOutlinePosition(view, entity) {
+        const outline = view.profile.hitOutline;
+        if (!outline) return;
+
+        // Определяем, нужно ли переворачивать спрайты контура в зависимости от направления сущности
+        const flipX = entity.facing !== view.profile.nativeFacing;
+
+        // перебераем все спрайты контура и обновляем их позицию относительно основного спрайта
+        view.outlineSprites.forEach(({ direction, sprite }) => {
+            sprite.setPosition(
+                entity.x + direction.x * outline.thickness,
+                entity.y + direction.y * outline.thickness,
+            );
+            // Устанавливаем глубину слоя для контура
+            sprite.setFlipX(flipX);
+        });
+    }
+
+    /** Показывает контур только на время подтверждённого попадания. */
     applyHitEffect(view, entity) {
-        if (entity.hit && view.profile.hitTint !== undefined) {
-            view.sprite.setTintFill(view.profile.hitTint);
-            return;
-        }
-        view.sprite.clearTint();
+        view.outlineSprites.forEach(({ sprite }) => {
+            sprite.setVisible(entity.hit);
+        });
     }
 
     /** Создаёт отсутствующее представление и сохраняет его по идентификатору. */
@@ -61,7 +79,8 @@ export class EntityRenderer {
             : configured;
         if (!animationKey || view.animationKey === animationKey) return;
         view.animationKey = animationKey;
-        view.sprite.play(animationKey, true);
+        [view.sprite, ...view.outlineSprites.map(({ sprite }) => sprite)]
+            .forEach(sprite => sprite.play(animationKey, true));
     }
 
     /** Возвращает живых игроков для группового слежения камеры. */
@@ -73,8 +92,14 @@ export class EntityRenderer {
 
     /** Удаляет все Phaser-представления при завершении сцены. */
     destroy() {
-        this.views.forEach(view => view.sprite.destroy());
+        this.views.forEach(view => this.destroyView(view));
         this.views.clear();
         this.entities = [];
+    }
+
+    /** Удаляет основной спрайт сущности и созданные для него контуры. */
+    destroyView(view) {
+        view.sprite.destroy();
+        view.outlineSprites.forEach(({ sprite }) => sprite.destroy());
     }
 }

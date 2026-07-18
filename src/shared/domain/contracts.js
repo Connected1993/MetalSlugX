@@ -16,7 +16,7 @@
  * @property {string} id
  * @property {string} defaultTextureKey
  * @property {-1|1} nativeFacing
- * @property {number=} hitTint
+ * @property {{color:number,thickness:number,depthOffset:number}=} hitOutline
  * @property {{x:number,y:number}} origin
  * @property {number} depth
  * @property {Object<string,string|string[]>} animations
