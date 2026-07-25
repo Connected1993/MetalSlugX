@@ -17,7 +17,7 @@ export class EntityViewFactory {
     /** Создаёт спрайт сущности с настроенными origin, depth и направлением. */
     create(entity) {
         const profile = this.registry.getVisual(entity.visualProfileId);
-        const sprite = this.scene.add.sprite(entity.x, entity.y, profile.defaultTextureKey)
+        const sprite = this.scene.add.sprite(entity.x, entity.y, profile.defaultTextureKey, profile.defaultFrameKey)
             .setOrigin(profile.origin.x, profile.origin.y)
             .setDepth(profile.depth)
             .setFlipX(entity.facing !== profile.nativeFacing);

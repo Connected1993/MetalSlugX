@@ -5,7 +5,13 @@ import soldierAttackFrames from './soldier_shoot.json';
 import soldierDeath1Frames from './soldier_death_1.json';
 import soldierDeath2Frames from './soldier_death_2.json';
 
+// Функция для генерации массива кадров анимации для персонажа Marco
 const marcoFrames = (animation, count) => Object.freeze(
+    Array.from({ length: count }, (_, index) => `${animation}_${String(index).padStart(2, '0')}`),
+);
+
+// Функция для генерации массива кадров анимации для персонажа Tarma
+const tarmaFrames = (animation, count) => Object.freeze(
     Array.from({ length: count }, (_, index) => `${animation}_${String(index).padStart(2, '0')}`),
 );
 
@@ -18,6 +24,12 @@ export const ASSET_MANIFEST = Object.freeze([
         type: 'atlas',
         imageUrl: '/sprites/player1/marco/marco-atlas.png',
         dataUrl: '/sprites/player1/marco/marco-atlas.json',
+    }),
+    Object.freeze({
+        id: 'tarma-atlas',
+        type: 'atlas',
+        imageUrl: '/sprites/player2/tarma/tarma-atlas.png',
+        dataUrl: '/sprites/player2/tarma/tarma-atlas.json',
     }),
     Object.freeze({ id: 'soldier-run-sheet', type: 'mapped', imageUrl: '/sprites/solder/solder_run.png', frameMap: soldierRunFrames }),
     Object.freeze({ id: 'soldier-idle-sheet', type: 'mapped', imageUrl: '/sprites/solder/solder_stop.png', frameMap: soldierIdleFrames }),
@@ -40,6 +52,19 @@ export const ANIMATION_MANIFEST = Object.freeze([
     Object.freeze({ id: 'player-reload', textureKey: 'marco-atlas', frames: marcoFrames('reload', 19), frameRate: 10, repeat: 0 }),
     Object.freeze({ id: 'player-death-1', textureKey: 'marco-atlas', frames: marcoFrames('death_1', 19), frameRate: 12, repeat: 0 }),
     Object.freeze({ id: 'player-death-2', textureKey: 'marco-atlas', frames: marcoFrames('death_2', 10), frameRate: 12, repeat: 0 }),
+    Object.freeze({ id: 'tarma-idle', textureKey: 'tarma-atlas', frames: tarmaFrames('idle', 4), frameRate: 2, repeat: -1 }),
+    Object.freeze({ id: 'tarma-idle-drink', textureKey: 'tarma-atlas', frames: tarmaFrames('idle_drink', 22), frameRate: 10, repeat: 0 }),
+    Object.freeze({ id: 'tarma-walk', textureKey: 'tarma-atlas', frames: tarmaFrames('walk', 4), frameRate: 6, repeat: -1 }),
+    Object.freeze({ id: 'tarma-run', textureKey: 'tarma-atlas', frames: tarmaFrames('run', 12), frameRate: 10, repeat: -1 }),
+    Object.freeze({ id: 'tarma-jump', textureKey: 'tarma-atlas', frames: tarmaFrames('jump', 6), frameRate: 10, repeat: 0 }),
+    Object.freeze({ id: 'tarma-crouch', textureKey: 'tarma-atlas', frames: tarmaFrames('crouch', 3), frameRate: 3, repeat: 0 }),
+    Object.freeze({ id: 'tarma-shoot', textureKey: 'tarma-atlas', frames: tarmaFrames('shoot', 6), frameRate: 12, repeat: -1 }),
+    Object.freeze({ id: 'tarma-crouch-shoot', textureKey: 'tarma-atlas', frames: tarmaFrames('crouch_shoot', 10), frameRate: 6, repeat: -1 }),
+    Object.freeze({ id: 'tarma-walk-shoot', textureKey: 'tarma-atlas', frames: tarmaFrames('walk_shoot', 12), frameRate: 6, repeat: -1 }),
+    Object.freeze({ id: 'tarma-run-shoot', textureKey: 'tarma-atlas', frames: tarmaFrames('run_shoot', 12), frameRate: 9, repeat: -1 }),
+    Object.freeze({ id: 'tarma-reload', textureKey: 'tarma-atlas', frames: tarmaFrames('reload', 7), frameRate: 10, repeat: 0 }),
+    Object.freeze({ id: 'tarma-death-1', textureKey: 'tarma-atlas', frames: tarmaFrames('death_1', 18), frameRate: 12, repeat: 0 }),
+    Object.freeze({ id: 'tarma-death-2', textureKey: 'tarma-atlas', frames: tarmaFrames('death_2', 6), frameRate: 12, repeat: 0 }),
     Object.freeze({ id: 'soldier-idle', textureKey: 'soldier-idle-sheet', startFrame: 0, endFrame: 0, frameRate: 1, repeat: 0 }),
     Object.freeze({ id: 'soldier-patrol', textureKey: 'soldier-run-sheet', startFrame: 0, endFrame: 11, frameRate: 10, repeat: -1 }),
     Object.freeze({ id: 'soldier-attack', textureKey: 'soldier-attack-sheet', startFrame: 0, endFrame: 6, frameRate: 6, repeat: -1 }),
@@ -74,6 +99,32 @@ export const VISUAL_PROFILES = Object.freeze([
             [ACTOR_STATES.RUN_SHOOT]: 'player-run-shoot',
             [ACTOR_STATES.RELOAD]: 'player-reload',
             [ACTOR_STATES.DEAD]: Object.freeze(['player-death-1', 'player-death-2']),
+        }),
+    }),
+    Object.freeze({
+        id: 'commando-tarma',
+        defaultTextureKey: 'tarma-atlas',
+        nativeFacing: 1,
+        hitOutline: Object.freeze({
+            color: 0xff0000,
+            thickness: 1,
+            depthOffset: 1,
+        }),
+        origin: Object.freeze({ x: 0.5, y: 1 }),
+        depth: 10,
+        animations: Object.freeze({
+            [ACTOR_STATES.IDLE]: 'tarma-idle',
+            [ACTOR_STATES.IDLE_DRINK]: 'tarma-idle-drink',
+            [ACTOR_STATES.WALK]: 'tarma-walk',
+            [ACTOR_STATES.RUN]: 'tarma-run',
+            [ACTOR_STATES.JUMP]: 'tarma-jump',
+            [ACTOR_STATES.CROUCH]: 'tarma-crouch',
+            [ACTOR_STATES.CROUCH_SHOOT]: 'tarma-crouch-shoot',
+            [ACTOR_STATES.SHOOT]: 'tarma-shoot',
+            [ACTOR_STATES.WALK_SHOOT]: 'tarma-walk-shoot',
+            [ACTOR_STATES.RUN_SHOOT]: 'tarma-run-shoot',
+            [ACTOR_STATES.RELOAD]: 'tarma-reload',
+            [ACTOR_STATES.DEAD]: Object.freeze(['tarma-death-1', 'tarma-death-2']),
         }),
     }),
     Object.freeze({

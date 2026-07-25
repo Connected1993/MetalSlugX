@@ -6,6 +6,7 @@ describe('DefinitionRegistry', () => {
     it('разрешает связанные определения текущего контента', () => {
         const registry = createGameRegistry();
         expect(registry.getActor('commando').weaponId).toBe('commando-rifle');
+        expect(registry.getActor('commando-tarma').visualProfileId).toBe('commando-tarma');
         expect(registry.getWeapon('commando-rifle').projectileId).toBe('bullet');
         expect(registry.getLevel('mission1').playerSpawns).toHaveLength(2);
     });

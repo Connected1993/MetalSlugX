@@ -18,7 +18,6 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_DIR = ROOT / "sprites" / "player1"
-SOURCE_SHEET_PATH = ROOT / "sprites" / "Player1.png"
 OUTPUT_DIR = SOURCE_DIR / "marco"
 FRAMES_DIR = OUTPUT_DIR / "frames"
 ATLAS_IMAGE_PATH = OUTPUT_DIR / "marco-atlas.png"
@@ -29,14 +28,8 @@ FRAME_HEIGHT = 64
 ATLAS_COLUMNS = 10
 ATLAS_PADDING = 2
 
-IDLE_LEGS_RECT = (149, 276, 170, 292)
-IDLE_LEGS_PALETTE = {
-    (16, 16, 8): (7, 7, 1),
-    (56, 48, 16): (56, 44, 4),
-    (112, 104, 56): (116, 104, 49),
-    (184, 176, 112): (189, 177, 109),
-    (248, 248, 232): (248, 248, 232),
-}
+IDLE_LEGS_TOP = 51
+IDLE_LEGS_RIGHT = 54
 
 
 @dataclass(frozen=True)
@@ -239,21 +232,18 @@ def normalize_frame(source: Image.Image, frame_rect: FrameRect) -> Image.Image:
 
 
 def build_idle_legs_layer() -> Image.Image:
-    """Extract and recolor the original lower-body layer used by body1."""
+    """Extract only trousers and boots from the first full idle frame."""
 
-    source_sheet = Image.open(SOURCE_SHEET_PATH).convert("RGBA")
-    legs = source_sheet.crop(IDLE_LEGS_RECT)
-    pixels = legs.load()
-    for y in range(legs.height):
-        for x in range(legs.width):
-            red, green, blue, alpha = pixels[x, y]
-            if not alpha:
-                continue
-            mapped = IDLE_LEGS_PALETTE.get((red, green, blue))
-            if mapped is None:
-                raise ValueError(f"Unexpected color in Marco idle legs: {(red, green, blue)}")
-            pixels[x, y] = (*mapped, alpha)
-    return normalize_frame(legs, rect(0, 0, legs.width, legs.height))
+    definition = ANIMATIONS["idle"]
+    source = Image.open(SOURCE_DIR / definition.image).convert("RGBA")
+    full_idle = normalize_frame(source, definition.rects[0])
+    legs = Image.new("RGBA", full_idle.size, (0, 0, 0, 0))
+    source_pixels = full_idle.load()
+    target_pixels = legs.load()
+    for y in range(IDLE_LEGS_TOP, FRAME_HEIGHT):
+        for x in range(IDLE_LEGS_RIGHT + 1):
+            target_pixels[x, y] = source_pixels[x, y]
+    return legs
 
 
 def extract_frames() -> list[tuple[str, Image.Image]]:

@@ -54,3 +54,13 @@ export const ENTITY_CHARACTERS = Object.freeze([
         visialProfileId: 'soldier3',
     })
 ]);
+
+/** Возвращает персонажа по идентификатору либо null. */
+export function getCharacter(characterId) {
+    return CHARACTERS.find(character => character.id === characterId) ?? null;
+}
+
+/** Возвращает выбранного персонажа с резервом на Marco. */
+export function resolveCharacter(characterId) {
+    return getCharacter(characterId) ?? getCharacter(DEFAULT_CHARACTERS_ID);
+}
