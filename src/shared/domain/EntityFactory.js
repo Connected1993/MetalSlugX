@@ -29,6 +29,7 @@ export class EntityFactory {
             collider: { ...definition.collider },
             weaponMount: { ...definition.weaponMount },
             state: definition.initialState,
+            idleElapsedMs: 0,
             dead: false,
             grounded: true,
             damageCooldownMs: 0,

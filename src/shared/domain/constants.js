@@ -12,6 +12,7 @@ export const TEAMS = Object.freeze({
 
 export const ACTOR_STATES = Object.freeze({
     IDLE: 'idle',
+    IDLE_DRINK: 'idle_drink',
     WALK: 'walk',
     RUN: 'run',
     JUMP: 'jump',

@@ -1,4 +1,4 @@
-import { MATH } from '../../config/runtimeConfig.js';
+import { MATH, PLAYER_IDLE } from '../../config/runtimeConfig.js';
 import { ACTOR_STATES, ENTITY_KINDS } from '../domain/constants.js';
 
 /** Обновляет движение, прыжки, поверхность и кооперативные ограничения живых актёров. */
@@ -8,13 +8,13 @@ export class MovementSystem {
         const deltaSeconds = deltaMs / MATH.MILLISECONDS_PER_SECOND;
         world.actors.forEach(actor => {
             if (actor.dead) return;
-            this.updateActor(world, actor, deltaSeconds);
+            this.updateActor(world, actor, deltaSeconds, deltaMs);
         });
         this.constrainPlayers(world);
     }
 
     /** Обновляет горизонтальное движение, прыжок и базовое визуальное состояние актёра. */
-    updateActor(world, actor, deltaSeconds) {
+    updateActor(world, actor, deltaSeconds, deltaMs) {
         const moveX = Math.max(-1, Math.min(1, actor.intent.moveX));
         const speed = actor.intent.run ? actor.stats.runSpeed : actor.stats.moveSpeed;
 
@@ -25,7 +25,7 @@ export class MovementSystem {
 
         if (actor.kind === ENTITY_KINDS.PLAYER) {
             this.updatePlayerVerticalMovement(world, actor, deltaSeconds);
-            this.updatePlayerState(actor, moveX);
+            this.updatePlayerState(actor, moveX, deltaMs);
             return;
         }
 
@@ -55,20 +55,47 @@ export class MovementSystem {
     }
 
     /** Выбирает базовое состояние игрока до применения оружия и перезарядки. */
-    updatePlayerState(actor, moveX) {
+    updatePlayerState(actor, moveX, deltaMs) {
         if (!actor.grounded) {
+            this.resetIdle(actor);
             actor.state = ACTOR_STATES.JUMP;
             return;
         }
         if (actor.intent.crouch) {
+            this.resetIdle(actor);
             actor.state = ACTOR_STATES.CROUCH;
             return;
         }
         if (moveX === 0) {
+            this.updateIdleState(actor, deltaMs);
+            return;
+        }
+        this.resetIdle(actor);
+        actor.state = actor.intent.run ? ACTOR_STATES.RUN : ACTOR_STATES.WALK;
+    }
+
+    /** Переключает покачивание и питьё воды после непрерывного бездействия игрока. */
+    updateIdleState(actor, deltaMs) {
+        const weaponActive = actor.intent.shootPressed
+            || actor.intent.reloadPressed
+            || actor.weapon.shootStateRemainingMs > 0
+            || actor.weapon.reloadRemainingMs > 0;
+        if (weaponActive) {
+            this.resetIdle(actor);
             actor.state = ACTOR_STATES.IDLE;
             return;
         }
-        actor.state = actor.intent.run ? ACTOR_STATES.RUN : ACTOR_STATES.WALK;
+
+        const cycleDurationMs = PLAYER_IDLE.DRINK_DELAY_MS + PLAYER_IDLE.DRINK_DURATION_MS;
+        actor.idleElapsedMs = (actor.idleElapsedMs + deltaMs) % cycleDurationMs;
+        actor.state = actor.idleElapsedMs >= PLAYER_IDLE.DRINK_DELAY_MS
+            ? ACTOR_STATES.IDLE_DRINK
+            : ACTOR_STATES.IDLE;
+    }
+
+    /** Сбрасывает косметический цикл бездействия при любом действии игрока. */
+    resetIdle(actor) {
+        actor.idleElapsedMs = 0;
     }
 
     /** Ограничивает максимальное расстояние между живыми игроками правилами уровня. */

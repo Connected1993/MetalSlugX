@@ -19,6 +19,11 @@ export const SIMULATION = Object.freeze({
     SNAPSHOT_DECIMALS: 3,
 });
 
+export const PLAYER_IDLE = Object.freeze({
+    DRINK_DELAY_MS: 5000,
+    DRINK_DURATION_MS: 1800,
+});
+
 export const NETWORK = Object.freeze({
     PROTOCOL_VERSION: 1,
     SERVER_PORT: 8100,

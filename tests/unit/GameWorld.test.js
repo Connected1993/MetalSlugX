@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAME, SIMULATION } from '../../src/config/runtimeConfig.js';
+import { GAME, PLAYER_IDLE, SIMULATION } from '../../src/config/runtimeConfig.js';
 import { ACTOR_STATES, WORLD_STATES } from '../../src/shared/domain/constants.js';
 import { createGameRegistry } from '../../src/shared/domain/createGameRegistry.js';
 import { GameWorld } from '../../src/shared/simulation/GameWorld.js';
@@ -98,6 +98,33 @@ describe('GameWorld', () => {
             ['player-1', createNeutralInput(2)],
         ]));
         expect(world.actors.get('player-1').state).toBe(ACTOR_STATES.SHOOT);
+    });
+
+    it('plays the drinking animation after continuous inactivity', () => {
+        const world = createWorld();
+        const player = world.actors.get('player-1');
+
+        world.movementSystem.update(world, PLAYER_IDLE.DRINK_DELAY_MS - 1);
+        expect(player.state).toBe(ACTOR_STATES.IDLE);
+
+        world.movementSystem.update(world, 1);
+        expect(player.state).toBe(ACTOR_STATES.IDLE_DRINK);
+
+        world.movementSystem.update(world, PLAYER_IDLE.DRINK_DURATION_MS);
+        expect(player.state).toBe(ACTOR_STATES.IDLE);
+    });
+
+    it('cancels the drinking animation when the player moves', () => {
+        const world = createWorld();
+        const player = world.actors.get('player-1');
+        world.movementSystem.update(world, PLAYER_IDLE.DRINK_DELAY_MS);
+        expect(player.state).toBe(ACTOR_STATES.IDLE_DRINK);
+
+        player.intent.moveX = 1;
+        world.movementSystem.update(world, SIMULATION.FIXED_DELTA_MS);
+
+        expect(player.state).toBe(ACTOR_STATES.WALK);
+        expect(player.idleElapsedMs).toBe(0);
     });
 
     it('finishes the match and stops enemies after any player dies', () => {
