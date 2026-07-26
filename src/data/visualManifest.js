@@ -76,6 +76,7 @@ export const VISUAL_PROFILES = Object.freeze([
     Object.freeze({
         id: 'commando',
         defaultTextureKey: 'marco-atlas',
+        defaultFrameKey: 'idle_00',
         nativeFacing: 1,
         hitOutline: Object.freeze({
             color: 0xff0000,
@@ -104,6 +105,7 @@ export const VISUAL_PROFILES = Object.freeze([
     Object.freeze({
         id: 'commando-tarma',
         defaultTextureKey: 'tarma-atlas',
+        defaultFrameKey: 'idle_00',
         nativeFacing: 1,
         hitOutline: Object.freeze({
             color: 0xff0000,

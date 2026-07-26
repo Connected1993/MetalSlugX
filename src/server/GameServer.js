@@ -78,10 +78,14 @@ export class GameServer {
 
         switch (result.message.type) {
             case NETWORK_MESSAGE_TYPES.CREATE_ROOM:
-                this.roomManager.createRoom(socket);
+                this.roomManager.createRoom(socket, result.message.characterId);
                 break;
             case NETWORK_MESSAGE_TYPES.JOIN_ROOM:
-                this.roomManager.joinRoom(socket, result.message.roomId);
+                this.roomManager.joinRoom(
+                    socket,
+                    result.message.roomId,
+                    result.message.characterId,
+                );
                 break;
             case NETWORK_MESSAGE_TYPES.INPUT_COMMAND:
                 this.roomManager.receiveInput(socket, result.message.input);

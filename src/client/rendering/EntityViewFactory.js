@@ -41,7 +41,8 @@ export class EntityViewFactory {
                 sprite: this.scene.add.sprite(
                     entity.x,
                     entity.y,
-                    profile.defaultTextureKey
+                    profile.defaultTextureKey,
+                    profile.defaultFrameKey,
                 )
                 // Устанавливаем цвет контура и прозрачность
                 .setOrigin(profile.origin.x, profile.origin.y)

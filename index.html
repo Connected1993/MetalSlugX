@@ -109,6 +109,76 @@
                 gap: 8px;
             }
 
+            [hidden] {
+                display: none !important;
+            }
+
+            .character-select {
+                position: fixed;
+                inset: 0;
+                z-index: 25;
+                display: grid;
+                align-content: center;
+                width: min(100% - 32px, 620px);
+                margin: auto;
+                gap: 24px;
+            }
+
+            .character-select h2 {
+                color: #f5c542;
+                font-size: clamp(28px, 6vw, 42px);
+                text-align: center;
+            }
+
+            .character-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 16px;
+            }
+
+            .character-card {
+                display: grid;
+                height: auto;
+                min-height: 220px;
+                align-content: center;
+                justify-items: center;
+                gap: 12px;
+                padding: 18px;
+                text-align: center;
+            }
+
+            .character-card.selected {
+                border: 3px solid #f5c542;
+                background: #493d20;
+            }
+
+            .character-card img {
+                width: 144px;
+                height: 96px;
+                object-fit: contain;
+                image-rendering: pixelated;
+            }
+
+            .character-card strong {
+                color: #ffffff;
+                font-size: 18px;
+            }
+
+            .character-card span {
+                color: #bec5ce;
+                font-size: 13px;
+            }
+
+            .character-actions {
+                display: flex;
+                justify-content: space-between;
+                gap: 12px;
+            }
+
+            .character-actions button {
+                flex: 1;
+            }
+
             .game-hud {
                 position: fixed;
                 top: 16px;
@@ -188,6 +258,19 @@
             @media (max-width: 480px) {
                 .join-row {
                     grid-template-columns: 1fr;
+                }
+
+                .character-grid {
+                    grid-template-columns: 1fr;
+                }
+
+                .character-card {
+                    min-height: 170px;
+                }
+
+                .character-card img {
+                    width: 96px;
+                    height: 64px;
                 }
             }
         </style>

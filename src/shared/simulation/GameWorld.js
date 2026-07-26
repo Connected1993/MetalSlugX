@@ -11,6 +11,8 @@ import { MovementSystem } from './MovementSystem.js';
 import { ProjectileSystem } from './ProjectileSystem.js';
 import { SeededRandom } from './SeededRandom.js';
 import { WeaponSystem } from './WeaponSystem.js';
+import { resolveCharacter } from '../../data/characters.js';
+
 
 /** Выполняет независимую от Phaser авторитетную симуляцию зарегистрированного игрового мира. */
 export class GameWorld {
@@ -36,7 +38,18 @@ export class GameWorld {
         this.combatSystem = new CombatSystem();
         this.lifecycleSystem = new LifecycleSystem();
         this.levelProgressionSystem = new LevelProgressionSystem();
+        this.playerCharacters = new Map();
         this.loadLevel(levelId);
+    }
+
+    /** Назначает игроку допустимый визуальный профиль и сохраняет выбор для следующих уровней. */
+    setPlayerCharacter(playerId, characterId) {
+        const character = resolveCharacter(characterId);
+        this.playerCharacters.set(playerId, character.id);
+        const player = this.actors.get(playerId);
+        if (player) {
+            player.visualProfileId = character.visualProfileId;
+        }
     }
 
     /** Загружает уровень, создаёт поверхность и порождает настроенных актёров. */
@@ -55,6 +68,10 @@ export class GameWorld {
         const playerSpawns = this.level.playerSpawns.slice(0, this.activePlayerCount);
         [...playerSpawns, ...this.level.enemySpawns].forEach(spawn => {
             const actor = this.factory.createActor(spawn, this.groundLine);
+            const characterId = this.playerCharacters.get(actor.id);
+            if (characterId) {
+                actor.visualProfileId = resolveCharacter(characterId).visualProfileId;
+            }
             this.actors.set(actor.id, actor);
         });
     }

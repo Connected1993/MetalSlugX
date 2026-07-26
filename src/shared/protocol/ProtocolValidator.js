@@ -1,4 +1,5 @@
 import { INPUT, NETWORK } from '../../config/runtimeConfig.js';
+import { getCharacter } from '../../data/characters.js';
 import { NETWORK_ERROR_CODES, NETWORK_MESSAGE_TYPES } from './NetworkProtocol.js';
 
 /** Проверяет структуру клиентских сообщений и нормализует допустимые команды. */
@@ -14,7 +15,7 @@ export class ProtocolValidator {
 
         switch (message.type) {
             case NETWORK_MESSAGE_TYPES.CREATE_ROOM:
-                return this.success(message);
+                return this.validateCharacter(message);
             case NETWORK_MESSAGE_TYPES.JOIN_ROOM:
                 return this.validateJoin(message);
             case NETWORK_MESSAGE_TYPES.INPUT_COMMAND:
@@ -33,7 +34,18 @@ export class ProtocolValidator {
         if (!roomId || roomId.length > NETWORK.MAX_ROOM_CODE_LENGTH) {
             return this.failure(NETWORK_ERROR_CODES.INVALID_MESSAGE, 'Код комнаты имеет неверную длину.');
         }
-        return this.success({ ...message, roomId });
+        return this.validateCharacter({ ...message, roomId });
+    }
+
+    /** Проверяет идентификатор выбранного игрового персонажа. */
+    validateCharacter(message) {
+        if (typeof message.characterId !== 'string' || !getCharacter(message.characterId)) {
+            return this.failure(
+                NETWORK_ERROR_CODES.INVALID_CHARACTER,
+                'Неизвестный персонаж.',
+            );
+        }
+        return this.success({ ...message, characterId: message.characterId });
     }
 
     /** Проверяет sequence, диапазоны осей и логические действия команды игрока. */

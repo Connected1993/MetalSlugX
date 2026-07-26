@@ -21,6 +21,7 @@ export const NETWORK_ERROR_CODES = Object.freeze({
     ROOM_ALREADY_STARTED: 'room_already_started',
     ALREADY_IN_ROOM: 'already_in_room',
     NOT_IN_ROOM: 'not_in_room',
+    INVALID_CHARACTER: 'invalid_character',
 });
 
 /** Создаёт базовое сетевое сообщение с актуальной версией протокола. */
@@ -33,13 +34,13 @@ export function createMessage(type, payload = {}) {
 }
 
 /** Создаёт запрос клиента на новую игровую комнату. */
-export function createRoomRequest() {
-    return createMessage(NETWORK_MESSAGE_TYPES.CREATE_ROOM);
+export function createRoomRequest(characterId) {
+    return createMessage(NETWORK_MESSAGE_TYPES.CREATE_ROOM, { characterId });
 }
 
 /** Создаёт запрос клиента на подключение к комнате по коду. */
-export function joinRoomRequest(roomId) {
-    return createMessage(NETWORK_MESSAGE_TYPES.JOIN_ROOM, { roomId });
+export function joinRoomRequest(roomId, characterId) {
+    return createMessage(NETWORK_MESSAGE_TYPES.JOIN_ROOM, { roomId, characterId });
 }
 
 /** Создаёт сообщение с очередной командой локального игрока. */

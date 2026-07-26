@@ -21,6 +21,9 @@ export default defineConfig({
         {
             command: 'npm run dev -- --host 127.0.0.1 --port 4173',
             url: 'http://127.0.0.1:4173',
+            env: {
+                VITE_WS_URL: 'ws://127.0.0.1:8100',
+            },
             reuseExistingServer: true,
             timeout: 15000,
         },

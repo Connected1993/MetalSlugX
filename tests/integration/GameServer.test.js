@@ -57,9 +57,9 @@ describe('GameServer', () => {
         const firstInbox = createInbox(first);
         const secondInbox = createInbox(second);
 
-        first.send(JSON.stringify(createRoomRequest()));
+        first.send(JSON.stringify(createRoomRequest('player1')));
         const assignment = await firstInbox.waitFor(NETWORK_MESSAGE_TYPES.ROOM_JOINED);
-        second.send(JSON.stringify(joinRoomRequest(assignment.roomId)));
+        second.send(JSON.stringify(joinRoomRequest(assignment.roomId, 'player2')));
 
         const [firstStart, secondStart] = await Promise.all([
             firstInbox.waitFor(NETWORK_MESSAGE_TYPES.GAME_START),
@@ -73,5 +73,9 @@ describe('GameServer', () => {
         ]);
         expect(firstSnapshot.snapshot.frame).toBe(secondSnapshot.snapshot.frame);
         expect(firstSnapshot.snapshot.entities).toEqual(secondSnapshot.snapshot.entities);
+        expect(firstSnapshot.snapshot.entities.find(entity => entity.id === 'player-1')?.visualProfileId)
+            .toBe('commando');
+        expect(firstSnapshot.snapshot.entities.find(entity => entity.id === 'player-2')?.visualProfileId)
+            .toBe('commando-tarma');
     });
 });

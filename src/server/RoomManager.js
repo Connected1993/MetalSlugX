@@ -15,7 +15,7 @@ export class RoomManager {
     }
 
     /** Создаёт комнату для свободного соединения и назначает первого игрока. */
-    createRoom(socket) {
+    createRoom(socket, characterId) {
         if (this.rejectExistingMembership(socket)) return null;
         const roomId = this.generateRoomCode();
         const room = new GameRoom({
@@ -27,14 +27,14 @@ export class RoomManager {
             onClosed: (closedRoom, sockets) => this.handleRoomClosed(closedRoom, sockets),
         });
         this.rooms.set(roomId, room);
-        const playerId = room.addClient(socket);
+        const playerId = room.addClient(socket, characterId);
         this.memberships.set(socket, { roomId, playerId });
         this.logger.info('room_created', { roomId, playerId });
         return room;
     }
 
     /** Подключает свободное соединение к существующей ожидающей комнате. */
-    joinRoom(socket, roomId) {
+    joinRoom(socket, roomId, characterId) {
         if (this.rejectExistingMembership(socket)) return null;
         const room = this.rooms.get(roomId);
         if (!room) {
@@ -47,7 +47,7 @@ export class RoomManager {
         }
 
         try {
-            const playerId = room.addClient(socket);
+            const playerId = room.addClient(socket, characterId);
             this.memberships.set(socket, { roomId, playerId });
             room.start();
             this.logger.info('room_joined', { roomId, playerId });

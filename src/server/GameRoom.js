@@ -29,11 +29,12 @@ export class GameRoom {
     }
 
     /** Подключает клиента к следующему свободному игроку и возвращает его идентификатор. */
-    addClient(socket) {
+    addClient(socket, characterId) {
         if (this.state !== ROOM_STATES.WAITING) throw new Error('Room already started');
         const playerId = this.world.getPlayerIds().find(id => !this.clients.has(id));
         if (!playerId) throw new Error('Room is full');
 
+        this.world.setPlayerCharacter(playerId, characterId);
         this.clients.set(playerId, socket);
         this.inputs.set(playerId, {
             command: createNeutralInput(),

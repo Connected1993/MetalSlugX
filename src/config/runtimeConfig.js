@@ -25,7 +25,7 @@ export const PLAYER_IDLE = Object.freeze({
 });
 
 export const NETWORK = Object.freeze({
-    PROTOCOL_VERSION: 1,
+    PROTOCOL_VERSION: 2,
     SERVER_PORT: 8100,
     MAX_PLAYERS_PER_ROOM: 2,
     ROOM_CODE_LENGTH: 4,

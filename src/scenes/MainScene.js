@@ -28,10 +28,11 @@ export class MainScene extends Phaser.Scene {
     }
 
     /** Принимает назначенные сервером идентификаторы уровня и локального игрока. */
-    init({ mode = GAME_MODE.ONLINE, levelId, playerId }) {
+    init({ mode = GAME_MODE.ONLINE, levelId, playerId, characterId }) {
         this.mode = mode;
         this.levelId = levelId;
         this.playerId = playerId;
+        this.characterId = characterId;
         this.matchFinished = false;
         this.inputAccumulatorMs = 0;
     }
@@ -48,6 +49,7 @@ export class MainScene extends Phaser.Scene {
             // передаём определения и уровень, чтобы симуляция могла создать мир без сервера
             registry: this.definitions,
             levelId: this.levelId,
+            characterId: this.characterId,
         }) : this.network;
 
         if (this.mode === GAME_MODE.OFFLINE) {
@@ -154,6 +156,7 @@ export class MainScene extends Phaser.Scene {
             this.scene.restart({
                 mode: GAME_MODE.OFFLINE,
                 levelId: this.levelId,
+                characterId: this.characterId,
             });
             return;
         }

@@ -74,6 +74,16 @@ export class LobbyView {
         if (!busy) this.status.classList.remove('error');
     }
 
+    /** Показывает основной экран lobby. */
+    show() {
+        this.root.hidden = false;
+    }
+
+    /** Скрывает основной экран lobby. */
+    hide() {
+        this.root.hidden = true;
+    }
+
     /** Удаляет обработчики и DOM-элементы завершённой lobby-сцены. */
     destroy() {
         this.createButton.removeEventListener('click', this.handleCreate);

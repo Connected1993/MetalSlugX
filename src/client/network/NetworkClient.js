@@ -109,13 +109,13 @@ export class NetworkClient {
     }
 
     /** Запрашивает создание новой комнаты для текущего соединения. */
-    createRoom() {
-        return this.send(createRoomRequest());
+    createRoom(characterId) {
+        return this.send(createRoomRequest(characterId));
     }
 
     /** Запрашивает подключение текущего соединения к указанной комнате. */
-    joinRoom(roomId) {
-        return this.send(joinRoomRequest(roomId));
+    joinRoom(roomId, characterId) {
+        return this.send(joinRoomRequest(roomId, characterId));
     }
 
     /** Отправляет очередную команду локального игрока авторитетному серверу. */

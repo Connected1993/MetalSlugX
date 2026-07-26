@@ -14,14 +14,20 @@ function createWorld(seed = GAME.DEFAULT_RANDOM_SEED) {
 }
 
 describe('GameWorld', () => {
-    it('assigns Tarma to player two and keeps the profile in snapshots', () => {
+    it('assigns a selected character and keeps the profile in snapshots and level reloads', () => {
         const world = createWorld();
         expect(world.actors.get('player-1').visualProfileId).toBe('commando');
+        expect(world.actors.get('player-2').visualProfileId).toBe('commando');
+
+        world.setPlayerCharacter('player-2', 'player2');
         expect(world.actors.get('player-2').visualProfileId).toBe('commando-tarma');
 
         const snapshot = world.createSnapshot(0);
         expect(snapshot.entities.find(entity => entity.id === 'player-2')?.visualProfileId)
             .toBe('commando-tarma');
+
+        world.loadLevel(GAME.INITIAL_LEVEL_ID);
+        expect(world.actors.get('player-2').visualProfileId).toBe('commando-tarma');
     });
 
     it('moves only the controlled player', () => {

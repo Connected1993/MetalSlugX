@@ -26,7 +26,7 @@ export const MISSION_1 = Object.freeze({
     }),
     playerSpawns: Object.freeze([
         Object.freeze({ id: 'player-1', actorId: 'commando', x: 50, y: 248, facing: 1 }),
-        Object.freeze({ id: 'player-2', actorId: 'commando-tarma', x: 80, y: 248, facing: 1 }),
+        Object.freeze({ id: 'player-2', actorId: 'commando', x: 80, y: 248, facing: 1 }),
     ]),
     enemySpawns: Object.freeze([
         Object.freeze({ id: 'enemy-0', actorId: 'soldier', x: 320, facing: 1, patrolMinX: 260, patrolMaxX: 420 }),
