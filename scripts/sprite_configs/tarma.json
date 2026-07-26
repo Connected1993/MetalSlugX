@@ -102,49 +102,55 @@
       ]
     },
     "walk_shoot": {
-      "effectCompose": {
-        "base": "walk",
-        "effect": "shoot",
+      "bodyPartsCompose": {
+        "torsoSource": "sprites/Player2.png",
+        "torsos": [
+          {"rect": [5, 929, 54, 29], "destination": [38, 24]},
+          {"rect": [59, 929, 58, 29], "destination": [38, 24]},
+          {"rect": [117, 929, 57, 29], "destination": [36, 24]},
+          {"rect": [174, 929, 42, 29], "destination": [36, 24]},
+          {"rect": [216, 929, 42, 29], "destination": [36, 24]},
+          {"rect": [258, 929, 42, 29], "destination": [35, 24]}
+        ],
+        "legSource": "sprites/Player2.png",
+        "legs": [
+          {"rect": [714, 620, 21, 18], "destination": [38, 46]},
+          {"rect": [739, 620, 18, 18], "destination": [39, 46]},
+          {"rect": [763, 619, 16, 19], "destination": [40, 45]},
+          {"rect": [784, 620, 15, 18], "destination": [40, 46]}
+        ],
         "count": 12,
-        "anchors": [
-          [64, 52],
-          [63, 52],
-          [63, 50],
-          [62, 49]
-        ],
-        "effects": [
-          {"frame": 0, "rect": [77, 33, 11, 9], "anchor": [0, 5]},
-          {"frame": 1, "rect": [77, 31, 14, 11], "anchor": [0, 6]},
-          {"frame": 2, "rect": [77, 34, 11, 5], "anchor": [0, 3]}
-        ],
-        "sequence": [0, 1, 2, null, null, null]
+        "description": "Source torso-only pistol sequence joined to four source walk leg phases"
       }
     },
     "run_shoot": {
-      "effectCompose": {
-        "base": "run",
-        "effect": "shoot",
+      "bodyPartsCompose": {
+        "torsoSource": "sprites/Player2.png",
+        "torsos": [
+          {"rect": [5, 929, 54, 29], "destination": [38, 24]},
+          {"rect": [59, 929, 58, 29], "destination": [38, 24]},
+          {"rect": [117, 929, 57, 29], "destination": [36, 24]},
+          {"rect": [174, 929, 42, 29], "destination": [36, 24]},
+          {"rect": [216, 929, 42, 29], "destination": [36, 24]},
+          {"rect": [258, 929, 42, 29], "destination": [35, 24]}
+        ],
+        "legSource": "sprites/Player2.png",
+        "legs": [
+          {"rect": [10, 618, 21, 20], "destination": [38, 44]},
+          {"rect": [46, 618, 28, 20], "destination": [34, 44]},
+          {"rect": [84, 618, 31, 16], "destination": [32, 48]},
+          {"rect": [126, 618, 19, 20], "destination": [38, 44]},
+          {"rect": [163, 618, 15, 20], "destination": [40, 44]},
+          {"rect": [200, 618, 16, 20], "destination": [40, 44]},
+          {"rect": [238, 618, 21, 20], "destination": [38, 44]},
+          {"rect": [274, 618, 26, 20], "destination": [35, 44]},
+          {"rect": [316, 618, 31, 16], "destination": [32, 48]},
+          {"rect": [359, 618, 20, 20], "destination": [38, 44]},
+          {"rect": [400, 618, 15, 20], "destination": [42, 44]},
+          {"rect": [436, 618, 18, 20], "destination": [40, 44]}
+        ],
         "count": 12,
-        "anchors": [
-          [65, 49],
-          [65, 48],
-          [65, 51],
-          [62, 46],
-          [61, 46],
-          [62, 46],
-          [65, 50],
-          [65, 48],
-          [65, 51],
-          [63, 47],
-          [62, 46],
-          [67, 47]
-        ],
-        "effects": [
-          {"frame": 0, "rect": [77, 33, 11, 9], "anchor": [0, 5]},
-          {"frame": 1, "rect": [77, 31, 14, 11], "anchor": [0, 6]},
-          {"frame": 2, "rect": [77, 34, 11, 5], "anchor": [0, 3]}
-        ],
-        "sequence": [0, 1, 2, null, null, null]
+        "description": "Source torso-only pistol sequence joined to all twelve source run leg phases"
       }
     },
     "crouch_shoot": {

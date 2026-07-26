@@ -237,64 +237,95 @@ def compose_animation(
     return frames
 
 
-def compose_effect_animation(
+def compose_body_parts_animation(
     definition: dict[str, Any],
-    animations: dict[str, list[Image.Image]],
+    background: tuple[int, int, int],
     frame_size: tuple[int, int],
+    palette: tuple[tuple[int, int, int], ...],
+    mapping_cache: dict[tuple[int, int, int], tuple[int, int, int]],
+    image_cache: dict[Path, Image.Image],
 ) -> list[Image.Image]:
-    """Copy complete motion frames and attach a cropped visual effect."""
+    """Join isolated upper- and lower-body crops from a modular sprite sheet."""
 
-    compose = definition["effectCompose"]
-    base_name = compose["base"]
-    effect_name = compose["effect"]
-    if base_name not in animations or effect_name not in animations:
-        raise ValueError(
-            f"Effect dependencies must precede the animation: {base_name}, {effect_name}"
-        )
-
-    base_frames = animations[base_name]
-    effect_frames = animations[effect_name]
-    anchors = compose["anchors"]
-    effects = compose["effects"]
-    sequence = compose["sequence"]
+    compose = definition["bodyPartsCompose"]
+    torsos = compose["torsos"]
+    legs = compose["legs"]
     count = compose["count"]
-    if len(anchors) != len(base_frames):
-        raise ValueError(
-            f"Effect anchors for {base_name} must match its {len(base_frames)} frames"
-        )
-    if not sequence:
-        raise ValueError("Effect sequence cannot be empty")
+    if not torsos or not legs:
+        raise ValueError("Body-parts sequences cannot be empty")
+
+    leg_source_path = resolve_repo_path(compose["legSource"])
+    leg_source = image_cache.setdefault(
+        leg_source_path,
+        Image.open(leg_source_path).convert("RGBA"),
+    )
+    torso_source_path = resolve_repo_path(compose.get("torsoSource", compose["legSource"]))
+    torso_source = image_cache.setdefault(
+        torso_source_path,
+        Image.open(torso_source_path).convert("RGBA"),
+    )
+    part_cache: dict[tuple[Path, int, int, int, int], Image.Image] = {}
+
+    def extract_part(
+        source_path: Path,
+        source: Image.Image,
+        part: dict[str, Any],
+        part_name: str,
+    ) -> tuple[Image.Image, tuple[int, int]]:
+        """Validate, crop, key, and position one configured body part."""
+
+        x, y, width, height = part["rect"]
+        if x < 0 or y < 0 or width <= 0 or height <= 0:
+            raise ValueError(f"Invalid {part_name} crop: {part['rect']}")
+        if x + width > source.width or y + height > source.height:
+            raise ValueError(f"{part_name.title()} crop exceeds {source_path.relative_to(ROOT)}")
+
+        cache_key = (source_path, x, y, width, height)
+        frame = part_cache.get(cache_key)
+        if frame is None:
+            frame = chroma_key(
+                source.crop((x, y, x + width, y + height)),
+                background,
+            )
+            remap_palette(frame, palette, mapping_cache)
+            part_cache[cache_key] = frame
+
+        destination_x, destination_y = part["destination"]
+        if (
+            destination_x < 0
+            or destination_y < 0
+            or destination_x + width > frame_size[0]
+            or destination_y + height > frame_size[1]
+        ):
+            raise ValueError(
+                f"{part_name.title()} destination exceeds the canvas: {part['destination']}"
+            )
+        return frame, (destination_x, destination_y)
 
     frames = []
     for index in range(count):
-        base_index = index % len(base_frames)
-        frame = base_frames[base_index].copy()
-        effect_index = sequence[index % len(sequence)]
-        if effect_index is not None:
-            if not 0 <= effect_index < len(effects):
-                raise ValueError(f"Invalid effect index #{effect_index}")
-            effect = effects[effect_index]
-            source_index = effect["frame"]
-            if not 0 <= source_index < len(effect_frames):
-                raise ValueError(f"Invalid {effect_name} frame #{source_index}")
+        frame = Image.new("RGBA", frame_size, (0, 0, 0, 0))
 
-            x, y, width, height = effect["rect"]
-            if x < 0 or y < 0 or width <= 0 or height <= 0:
-                raise ValueError(f"Invalid effect crop: {effect['rect']}")
-            source = effect_frames[source_index]
-            if x + width > source.width or y + height > source.height:
-                raise ValueError(f"Effect crop exceeds normalized {effect_name} frame")
+        leg = legs[index % len(legs)]
+        leg_frame, leg_destination = extract_part(
+            leg_source_path,
+            leg_source,
+            leg,
+            "leg",
+        )
+        frame.alpha_composite(leg_frame, leg_destination)
 
-            anchor_x, anchor_y = anchors[base_index]
-            effect_anchor_x, effect_anchor_y = effect["anchor"]
-            crop = source.crop((x, y, x + width, y + height))
-            frame.alpha_composite(
-                crop,
-                (anchor_x - effect_anchor_x, anchor_y - effect_anchor_y),
-            )
+        torso = torsos[index % len(torsos)]
+        torso_frame, torso_destination = extract_part(
+            torso_source_path,
+            torso_source,
+            torso,
+            "torso",
+        )
+        frame.alpha_composite(torso_frame, torso_destination)
 
         if frame.getchannel("A").getbbox() is None:
-            raise ValueError(f"Effect-composed frame #{index} is empty")
+            raise ValueError(f"Body-parts frame #{index} is empty")
         frames.append(frame)
     return frames
 
@@ -473,8 +504,15 @@ def main() -> None:
     animations: dict[str, list[Image.Image]] = {}
 
     for animation_name, definition in config["animations"].items():
-        if "effectCompose" in definition:
-            frames = compose_effect_animation(definition, animations, frame_size)
+        if "bodyPartsCompose" in definition:
+            frames = compose_body_parts_animation(
+                definition,
+                background,
+                frame_size,
+                palette,
+                mapping_cache,
+                image_cache,
+            )
         elif "compose" in definition:
             frames = compose_animation(definition, animations, frame_size)
         else:
