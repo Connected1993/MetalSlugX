@@ -57,7 +57,7 @@ export const ANIMATION_MANIFEST = Object.freeze([
     Object.freeze({ id: 'tarma-walk', textureKey: 'tarma-atlas', frames: tarmaFrames('walk', 4), frameRate: 6, repeat: -1 }),
     Object.freeze({ id: 'tarma-run', textureKey: 'tarma-atlas', frames: tarmaFrames('run', 12), frameRate: 10, repeat: -1 }),
     Object.freeze({ id: 'tarma-jump', textureKey: 'tarma-atlas', frames: tarmaFrames('jump', 6), frameRate: 10, repeat: 0 }),
-    Object.freeze({ id: 'tarma-crouch', textureKey: 'tarma-atlas', frames: tarmaFrames('crouch', 3), frameRate: 3, repeat: 0 }),
+    Object.freeze({ id: 'tarma-crouch', textureKey: 'tarma-atlas', frames: tarmaFrames('crouch', 7), frameRate: 7, repeat: 0 }),
     Object.freeze({ id: 'tarma-shoot', textureKey: 'tarma-atlas', frames: tarmaFrames('shoot', 6), frameRate: 12, repeat: -1 }),
     Object.freeze({ id: 'tarma-crouch-shoot', textureKey: 'tarma-atlas', frames: tarmaFrames('crouch_shoot', 10), frameRate: 6, repeat: -1 }),
     Object.freeze({ id: 'tarma-walk-shoot', textureKey: 'tarma-atlas', frames: tarmaFrames('walk_shoot', 12), frameRate: 6, repeat: -1 }),
