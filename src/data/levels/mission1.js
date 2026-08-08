@@ -32,6 +32,12 @@ export const MISSION_1 = Object.freeze({
         Object.freeze({ id: 'enemy-0', actorId: 'soldier', x: 320, facing: 1, patrolMinX: 260, patrolMaxX: 420 }),
         Object.freeze({ id: 'enemy-1', actorId: 'soldier', x: 880, facing: -1, patrolMinX: 760, patrolMaxX: 980 }),
         Object.freeze({ id: 'enemy-2', actorId: 'soldier', x: 1380, facing: -1, patrolMinX: 1290, patrolMaxX: 1490, stats: Object.freeze({ maxHp: 3 }) }),
+        Object.freeze({ id: 'enemy-3', actorId: 'soldier', x: 1580, facing: 1, patrolMinX: 1500, patrolMaxX: 1700, stats: Object.freeze({ maxHp: 3 }) }),
+        Object.freeze({ id: 'enemy-4', actorId: 'soldier', x: 1680, facing: -1, patrolMinX: 1600, patrolMaxX: 1800, stats: Object.freeze({ maxHp: 4 }) }),
+        Object.freeze({ id: 'enemy-5', actorId: 'soldier-fast', x: 1710, facing: 1, patrolMinX: 1900, patrolMaxX: 2100, stats: Object.freeze({ maxHp: 2 }) }),
+        Object.freeze({ id: 'enemy-6', actorId: 'soldier-fast', x: 1640, facing: 1, patrolMinX: 1200, patrolMaxX: 2400, stats: Object.freeze({ maxHp: 1 }) }),
+        Object.freeze({ id: 'enemy-7', actorId: 'soldier-fast', x: 1760, facing: -1, patrolMinX: 500, patrolMaxX: 2700, stats: Object.freeze({ maxHp: 3 }) }),
+        Object.freeze({ id: 'enemy-8', actorId: 'soldier-fast', x: 1780, facing: 1, patrolMinX: 800, patrolMaxX: 3000, stats: Object.freeze({ maxHp: 9 }) }),
     ]),
     groundLine: Object.freeze([
         Object.freeze({ x: 0, y: 248 }),
