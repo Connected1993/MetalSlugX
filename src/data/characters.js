@@ -13,8 +13,15 @@ export const CHARACTERS = Object.freeze([
         name: 'Tarma Roving',
         description: 'Разведчик и специалист по технике.',
         previewUrl: '/sprites/player2/tarma/frames/idle/idle_00.png',
-        visualProfileId: 'commando-tarma',
+        visualProfileId: 'tarma',
     }),
+    Object.freeze({
+        id: 'player3',
+        name: 'Fiolina Germi',
+        description: 'Опытный снайпер',
+        previewUrl: '/sprites/player3/preview.gif',
+        visualProfileId: 'fiolina',  
+    })
 ]);
 
 export const ENTITY_CHARACTERS = Object.freeze([
