@@ -27,9 +27,30 @@ export class LevelRenderer {
             this.objects.push(image);
             currentX += frame.width;
         });
-
+        this.createDecorations(level);
         this.createCloudLayer(level);
         return { width: currentX - level.bounds.x, height: mapHeight };
+    }
+
+    createDecorations(level) {
+        (level.decorations ?? []).forEach(config => {
+            const image = this.scene.add.image(
+                config.x,
+                config.y,
+                level.background.atlasKey,
+                config.frame,
+            )
+            // позиционирование 
+            .setOrigin(config.originX ?? 0.5, config.originY ?? 1)
+            // уровень слоя
+            .setDepth(config.depth ?? 5)
+            // направление
+            .setFlipX(config.flipX ?? false)
+            // масштаб
+            .setScale(config.scale ?? 1);
+            // добавление в коллекцию для последующего удаления
+            this.objects.push(image);
+        })
     }
 
     /** Извлекает размеры и нижнюю обрезку atlas-кадра. */

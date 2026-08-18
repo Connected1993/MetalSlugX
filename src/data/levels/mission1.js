@@ -17,6 +17,15 @@ export const MISSION_1 = Object.freeze({
             direction: 1,
         }),
     }),
+    // декорации уровня, которые не участвуют в коллизиях и не влияют на игровой процесс
+    decorations: Object.freeze([
+        Object.freeze({
+            frame: 'rubble_large',
+            x: 1450,
+            y: 230,
+            depth: 5,
+        }),
+    ]),
     bounds: Object.freeze({ x: 0, y: 0, width: 2651, height: 264 }),
     cameraBounds: Object.freeze({ x: 0, y: 0, width: 2651, height: 264 }),
     rules: Object.freeze({
