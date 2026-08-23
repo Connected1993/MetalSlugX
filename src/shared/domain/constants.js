@@ -26,6 +26,9 @@ export const ACTOR_STATES = Object.freeze({
     PATROL_WAIT: 'patrol_wait',
     ALERT: 'alert',
     ATTACK: 'attack',
+    PARACHUTE: 'parachute',
+    PARACHUTE_ATTACK: 'parachute_attack',
+    LANDING: 'landing',
     DEAD: 'dead',
 });
 

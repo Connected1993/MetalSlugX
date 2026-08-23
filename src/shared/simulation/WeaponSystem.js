@@ -71,6 +71,12 @@ export class WeaponSystem {
 
     /** Выбирает анимационное состояние стрельбы по движению и положению игрока. */
     applyShootingState(actor) {
+        if (actor.descent && !actor.descent.completed) {
+            actor.state = actor.descent.attached
+                ? ACTOR_STATES.PARACHUTE_ATTACK
+                : ACTOR_STATES.LANDING;
+            return;
+        }
         if (actor.ai) {
             actor.state = ACTOR_STATES.ATTACK;
             return;

@@ -18,6 +18,11 @@ export class MovementSystem {
         const moveX = Math.max(-1, Math.min(1, actor.intent.moveX));
         const speed = actor.intent.run ? actor.stats.runSpeed : actor.stats.moveSpeed;
 
+        if (actor.descent && !actor.descent.completed) {
+            this.updateDescent(world, actor, deltaSeconds, deltaMs);
+            return;
+        }
+
         if (moveX !== 0) {
             actor.x = world.groundLine.clampX(actor.x + moveX * speed * deltaSeconds);
             actor.facing = moveX < 0 ? -1 : 1;
@@ -30,6 +35,39 @@ export class MovementSystem {
         }
 
         actor.y = world.groundLine.getGroundY(actor.x);
+    }
+
+    /** Медленно опускает парашютиста, фиксирует касание земли и выдерживает анимацию приземления. */
+    updateDescent(world, actor, deltaSeconds, deltaMs) {
+        const groundY = world.groundLine.getGroundY(actor.x);
+        if (!actor.descent.attached) {
+            actor.y = groundY;
+            actor.descent.landingRemainingMs = Math.max(
+                0,
+                actor.descent.landingRemainingMs - deltaMs,
+            );
+            actor.state = ACTOR_STATES.LANDING;
+            if (actor.descent.landingRemainingMs > 0) return;
+
+            actor.descent.completed = true;
+            actor.state = ACTOR_STATES.PATROL_WAIT;
+            return;
+        }
+
+        actor.y += actor.descent.speed * deltaSeconds;
+        actor.state = actor.intent.shootPressed
+            ? ACTOR_STATES.PARACHUTE_ATTACK
+            : ACTOR_STATES.PARACHUTE;
+        if (actor.y < groundY) return;
+
+        actor.y = groundY;
+        actor.velocityY = 0;
+        actor.grounded = true;
+        actor.descent.attached = false;
+        actor.descent.landingRemainingMs = actor.descent.landingDurationMs;
+        actor.intent.moveX = 0;
+        actor.intent.shootPressed = false;
+        actor.state = ACTOR_STATES.LANDING;
     }
 
     /** Запускает прыжок и возвращает игрока на интерполированную поверхность. */

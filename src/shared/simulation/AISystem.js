@@ -14,6 +14,10 @@ export class AISystem {
     /** Выбирает атаку, преследование или патруль для конкретного врага. */
     updateEnemy(world, enemy, players, deltaMs) {
         const profile = world.registry.getAI(enemy.ai.definitionId);
+        if (enemy.descent && !enemy.descent.completed) {
+            this.updateDescendingEnemy(enemy, players, profile);
+            return;
+        }
         const target = this.findNearestVisibleTarget(enemy, players, profile);
 
         if (!target) {
@@ -41,8 +45,41 @@ export class AISystem {
         }
 
         enemy.intent.moveX = enemy.facing;
+        enemy.intent.run = Boolean(profile.runWhenAlert);
         enemy.intent.shootPressed = false;
         enemy.state = ACTOR_STATES.ALERT;
+    }
+
+    /** Удерживает парашютиста в воздухе, выбирает цель и разрешает огонь во время спуска. */
+    updateDescendingEnemy(enemy, players, profile) {
+        enemy.intent.moveX = 0;
+        enemy.intent.run = false;
+        enemy.intent.crouch = false;
+
+        if (!enemy.descent.attached) {
+            enemy.intent.shootPressed = false;
+            enemy.state = ACTOR_STATES.LANDING;
+            return;
+        }
+
+        const target = this.findNearestVisibleTarget(enemy, players, profile);
+        if (!target) {
+            enemy.ai.targetId = null;
+            enemy.ai.engaged = false;
+            enemy.intent.shootPressed = false;
+            enemy.state = ACTOR_STATES.PARACHUTE;
+            return;
+        }
+
+        const distanceX = target.x - enemy.x;
+        const attackRange = profile.airAttackRange ?? profile.attackRange;
+        enemy.ai.targetId = target.id;
+        enemy.ai.engaged = true;
+        enemy.facing = distanceX < 0 ? -1 : 1;
+        enemy.intent.shootPressed = Math.abs(distanceX) <= attackRange;
+        enemy.state = enemy.weapon.shootStateRemainingMs > 0
+            ? ACTOR_STATES.PARACHUTE_ATTACK
+            : ACTOR_STATES.PARACHUTE;
     }
 
     /** Возвращает ближайшего живого игрока внутри видимости и вертикального допуска. */

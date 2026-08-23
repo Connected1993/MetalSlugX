@@ -7,7 +7,11 @@ export const MISSION_1 = Object.freeze({
             'desert_dunes_far',
             'village_main',
             'village_entrance',
+            'village_continuation',
         ]),
+        framePositions: Object.freeze({
+            village_continuation: 2512,
+        }),
         clouds: Object.freeze({
             textureKey: 'clouds',
             y: 0,
@@ -21,13 +25,32 @@ export const MISSION_1 = Object.freeze({
     decorations: Object.freeze([
         Object.freeze({
             frame: 'rubble_large',
-            x: 1450,
-            y: 230,
+            x: 2050,
+            y: 210,
             depth: 5,
+            visible: false
         }),
+        Object.freeze({
+            frame: 'towers',
+            x: 1915,
+            y: 320,
+            originX: 0,
+            originY: 1,
+            depth: 5,
+            visible: true
+        }),
+        Object.freeze({
+            frame: 'towers_2',
+            x: 1848,
+            y: 200,
+            originX: 0,
+            originY: 1,
+            depth: 6,
+            visible: true
+        })
     ]),
-    bounds: Object.freeze({ x: 0, y: 0, width: 2651, height: 264 }),
-    cameraBounds: Object.freeze({ x: 0, y: 0, width: 2651, height: 264 }),
+    bounds: Object.freeze({ x: 0, y: 0, width: 3824, height: 264 }),
+    cameraBounds: Object.freeze({ x: 0, y: 0, width: 3824, height: 264 }),
     rules: Object.freeze({
         maxPlayerDistance: 320,
         projectileActiveAreaWidth: 470,
@@ -38,6 +61,7 @@ export const MISSION_1 = Object.freeze({
         Object.freeze({ id: 'player-2', actorId: 'commando', x: 80, y: 248, facing: 1 }),
     ]),
     enemySpawns: Object.freeze([
+        Object.freeze({ id: 'enemy-bazooka-0', actorId: 'soldier-bazooka', x: 430, y: 88, facing: -1, patrolMinX: 360, patrolMaxX: 620 }),
         Object.freeze({ id: 'enemy-0', actorId: 'soldier', x: 320, facing: 1, patrolMinX: 260, patrolMaxX: 420 }),
         Object.freeze({ id: 'enemy-1', actorId: 'soldier', x: 880, facing: -1, patrolMinX: 760, patrolMaxX: 980 }),
         Object.freeze({ id: 'enemy-2', actorId: 'soldier', x: 1380, facing: -1, patrolMinX: 1290, patrolMaxX: 1490, stats: Object.freeze({ maxHp: 3 }) }),

@@ -13,6 +13,7 @@ export class EntityFactory {
         const stats = { ...definition.stats, ...(spawn.stats ?? {}) };
         const x = groundLine.clampX(spawn.x);
         const y = spawn.y ?? groundLine.getGroundY(x);
+        const descent = this.createDescentState(definition.descent);
         return {
             id: spawn.id,
             kind: definition.kind,
@@ -31,13 +32,14 @@ export class EntityFactory {
             state: definition.initialState,
             idleElapsedMs: 0,
             dead: false,
-            grounded: true,
+            grounded: !descent,
             damageCooldownMs: 0,
             hitFlashRemainingMs: 0,
             deathVariant: 0,
             intent: this.createIntent(),
             weapon: this.createWeaponState(definition.weaponId),
             ai: this.createAIState(definition.aiProfileId, spawn),
+            descent,
         };
     }
 
@@ -97,6 +99,18 @@ export class EntityFactory {
             waitRemainingMs: 0,
             engaged: false,
             state: ACTOR_STATES.PATROL,
+        };
+    }
+
+    /** Создаёт фазу управляемого спуска для актёров, появляющихся над землёй. */
+    createDescentState(definition) {
+        if (!definition) return null;
+        return {
+            speed: definition.speed,
+            landingDurationMs: definition.landingDurationMs,
+            landingRemainingMs: 0,
+            attached: true,
+            completed: false,
         };
     }
 }

@@ -13,7 +13,7 @@ export const CHARACTERS = Object.freeze([
         name: 'Tarma Roving',
         description: 'Разведчик и специалист по технике.',
         previewUrl: '/sprites/player2/tarma/frames/idle/idle_00.png',
-        visualProfileId: 'tarma',
+        visualProfileId: 'commando-tarma',
     }),
     Object.freeze({
         id: 'player3',

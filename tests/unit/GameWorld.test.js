@@ -46,8 +46,10 @@ describe('GameWorld', () => {
         world.step(SIMULATION.FIXED_DELTA_MS, new Map([
             ['player-1', { ...createNeutralInput(1), shootPressed: true }],
         ]));
-        expect(world.projectiles.size).toBe(1);
-        expect([...world.projectiles.values()][0].archetypeId).toBe('bullet');
+        const playerProjectiles = [...world.projectiles.values()]
+            .filter(projectile => projectile.ownerId === 'player-1');
+        expect(playerProjectiles).toHaveLength(1);
+        expect(playerProjectiles[0].archetypeId).toBe('bullet');
     });
 
     it('removes player projectiles before they hit enemies outside the active area', () => {
@@ -64,7 +66,8 @@ describe('GameWorld', () => {
         }
 
         expect(offscreenEnemy.hp).toBe(initialHp);
-        expect(world.projectiles.size).toBe(0);
+        expect([...world.projectiles.values()].filter(projectile => projectile.ownerId === 'player-1'))
+            .toHaveLength(0);
     });
 
     it('publishes and clears the configured hit flash state', () => {
@@ -159,6 +162,64 @@ describe('GameWorld', () => {
             type: 'game_finished',
             reason: 'players_defeated',
         });
+    });
+
+    it('descends the bazooka soldier, lands, and switches to ground movement', () => {
+        const world = createWorld();
+        const bazooka = world.actors.get('enemy-bazooka-0');
+        world.getActors().forEach(actor => {
+            if (actor.kind === 'enemy' && actor.id !== bazooka.id) world.actors.delete(actor.id);
+            if (actor.kind === 'player') actor.x = 1700;
+        });
+
+        const initialY = bazooka.y;
+        const groundY = world.groundLine.getGroundY(bazooka.x);
+        world.step(SIMULATION.FIXED_DELTA_MS);
+
+        expect(bazooka.state).toBe(ACTOR_STATES.PARACHUTE);
+        expect(bazooka.y).toBeGreaterThan(initialY);
+        expect(bazooka.y).toBeLessThan(groundY);
+        expect(bazooka.grounded).toBe(false);
+
+        const descentFrames = Math.ceil(
+            (groundY - bazooka.y) / bazooka.descent.speed / (SIMULATION.FIXED_DELTA_MS / 1000),
+        );
+        const landingFrames = Math.ceil(
+            bazooka.descent.landingDurationMs / SIMULATION.FIXED_DELTA_MS,
+        );
+        for (let frame = 0; frame < descentFrames + landingFrames + 2; frame += 1) {
+            world.step(SIMULATION.FIXED_DELTA_MS);
+        }
+
+        expect(bazooka.descent.completed).toBe(true);
+        expect(bazooka.descent.attached).toBe(false);
+        expect(bazooka.grounded).toBe(true);
+        expect(bazooka.y).toBe(world.groundLine.getGroundY(bazooka.x));
+
+        world.getActors('player').forEach(player => { player.x = bazooka.x + 470; });
+        const beforeRun = bazooka.x;
+        world.step(SIMULATION.FIXED_DELTA_MS);
+
+        expect(bazooka.state).toBe(ACTOR_STATES.ALERT);
+        expect(bazooka.intent.run).toBe(true);
+        expect(bazooka.x).toBeGreaterThan(beforeRun);
+    });
+
+    it('lets the bazooka soldier fire while the parachute is attached', () => {
+        const world = createWorld();
+        const bazooka = world.actors.get('enemy-bazooka-0');
+        world.getActors().forEach(actor => {
+            if (actor.kind === 'enemy' && actor.id !== bazooka.id) world.actors.delete(actor.id);
+        });
+
+        world.step(SIMULATION.FIXED_DELTA_MS);
+
+        expect(bazooka.descent.attached).toBe(true);
+        expect(bazooka.state).toBe(ACTOR_STATES.PARACHUTE_ATTACK);
+        expect([...world.projectiles.values()]).toContainEqual(expect.objectContaining({
+            ownerId: bazooka.id,
+            damage: 2,
+        }));
     });
 
     it('reproduces deterministic snapshots for equal seed and input', () => {

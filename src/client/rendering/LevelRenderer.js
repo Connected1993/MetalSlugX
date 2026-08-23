@@ -19,19 +19,21 @@ export class LevelRenderer {
         let currentX = level.bounds.x;
 
         frames.forEach(frame => {
+            const x = level.background.framePositions?.[frame.key] ?? currentX;
             const y = level.bounds.y + mapHeight - frame.height;
-            const image = this.scene.add.image(currentX, y, level.background.atlasKey, frame.key)
+            const image = this.scene.add.image(x, y, level.background.atlasKey, frame.key)
                 .setOrigin(0, 0)
                 .setDepth(RENDER.MAP_DEPTH);
             if (frame.cropBottom > 0) image.setCrop(0, 0, frame.width, frame.height - frame.cropBottom);
             this.objects.push(image);
-            currentX += frame.width;
+            currentX = Math.max(currentX, x + frame.width);
         });
         this.createDecorations(level);
         this.createCloudLayer(level);
         return { width: currentX - level.bounds.x, height: mapHeight };
     }
 
+    /** Создаёт настроенные декоративные изображения поверх фонового атласа уровня. */
     createDecorations(level) {
         (level.decorations ?? []).forEach(config => {
             const image = this.scene.add.image(
@@ -40,10 +42,11 @@ export class LevelRenderer {
                 level.background.atlasKey,
                 config.frame,
             )
+            .setVisible(config.visible ?? true)
             // позиционирование 
-            .setOrigin(config.originX ?? 0.5, config.originY ?? 1)
+            .setOrigin(config.originX ?? MATH.HALF, config.originY ?? 1)
             // уровень слоя
-            .setDepth(config.depth ?? 5)
+            .setDepth(config.depth ?? RENDER.DECORATION_DEPTH)
             // направление
             .setFlipX(config.flipX ?? false)
             // масштаб

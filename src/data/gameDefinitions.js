@@ -10,9 +10,9 @@ export const ACTOR_DEFINITIONS = Object.freeze([
         collider: Object.freeze({ width: 24, height: 36 }),
         weaponMount: Object.freeze({ x: 18, y: -22 }),
         stats: Object.freeze({
-            maxHp: 5,
+            maxHp: 50,
             moveSpeed: 50,
-            runSpeed: 75,
+            runSpeed: 375,
             jumpForce: 250,
             gravity: 600,
             damageCooldownMs: 350,
@@ -74,7 +74,7 @@ export const ACTOR_DEFINITIONS = Object.freeze([
         stats: Object.freeze({
             maxHp: Math.random()*5 + 1,
             moveSpeed: 50,
-            runSpeed: 50,
+            runSpeed: 75,
             jumpForce: 0,
             gravity: 0,
             damageCooldownMs: 0,
@@ -83,7 +83,32 @@ export const ACTOR_DEFINITIONS = Object.freeze([
         }),
         initialState: ACTOR_STATES.PATROL,
         deathVariants: 2,
-    })
+    }),
+    Object.freeze({
+        id: 'soldier-bazooka',
+        kind: ENTITY_KINDS.ENEMY,
+        team: TEAMS.ENEMY,
+        visualProfileId: 'soldier-bazooka',
+        weaponId: 'soldier-bazooka-launcher',
+        aiProfileId: 'soldier-bazooka',
+        collider: Object.freeze({ width: 30, height: 42 }),
+        weaponMount: Object.freeze({ x: 22, y: -24 }),
+        stats: Object.freeze({
+            maxHp: 4,
+            moveSpeed: 24,
+            runSpeed: 54,
+            jumpForce: 0,
+            gravity: 0,
+            damageCooldownMs: 0,
+            hitFlashMs: 220,
+        }),
+        descent: Object.freeze({
+            speed: 18,
+            landingDurationMs: 1500,
+        }),
+        initialState: ACTOR_STATES.PARACHUTE,
+        deathVariants: 2,
+    }),
 ]);
 
 export const WEAPON_DEFINITIONS = Object.freeze([
@@ -115,18 +140,29 @@ export const WEAPON_DEFINITIONS = Object.freeze([
         // Урон
         damage: 1,
         // Скорость
-        speed: 320,
+        speed: 520,
         // Дальность стрельбы
-        range: 600,
+        range: 1000,
         // Задержка между выстрелами
         cooldownMs: 600,
         // Время, которое игрок проводит в состоянии стрельбы
         shootStateMs: 220,
         // Размер магазина
-        magazineSize: 4,
+        magazineSize: 2,
         // Время перезарядки
         reloadMs: 2000,
-    })
+    }),
+    Object.freeze({
+        id: 'soldier-bazooka-launcher',
+        projectileId: 'bullet',
+        damage: 2,
+        speed: 240,
+        range: 460,
+        cooldownMs: 1500,
+        shootStateMs: 420,
+        magazineSize: 99,
+        reloadMs: 2200,
+    }),
 ]);
 
 export const PROJECTILE_DEFINITIONS = Object.freeze([
@@ -146,5 +182,16 @@ export const AI_DEFINITIONS = Object.freeze([
         attackExitBuffer: 26,
         targetYTolerance: 80,
         patrolWaitMs: 1200,
+    }),
+    Object.freeze({
+        id: 'soldier-bazooka',
+        visionRange: 500,
+        visionExitBuffer: 80,
+        attackRange: 190,
+        airAttackRange: 420,
+        attackExitBuffer: 30,
+        targetYTolerance: 260,
+        patrolWaitMs: 900,
+        runWhenAlert: true,
     }),
 ]);

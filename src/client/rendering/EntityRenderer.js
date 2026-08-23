@@ -33,9 +33,37 @@ export class EntityRenderer {
         view ??= this.createView(entity);
         view.sprite.setPosition(entity.x, entity.y);
         view.sprite.setFlipX(entity.facing !== view.profile.nativeFacing);
+        this.updateAttachments(view, entity);
         this.updateOutlinePosition(view, entity);
         this.applyHitEffect(view, entity);
         this.applyAnimation(view, entity);
+    }
+
+    /** Синхронизирует положение, видимость и независимую анимацию привязанных слоёв. */
+    updateAttachments(view, entity) {
+        const facingFlipped = entity.facing !== view.profile.nativeFacing;
+        view.attachments.forEach(attachment => {
+            const { definition, sprite } = attachment;
+            const offsetX = definition.offset?.x ?? 0;
+            sprite.setPosition(
+                entity.x + (facingFlipped ? -offsetX : offsetX),
+                entity.y + (definition.offset?.y ?? 0),
+            );
+            if (definition.flipWithFacing) sprite.setFlipX(facingFlipped);
+            // Если для текущего состояния сущности не задана анимация, скрываем спрайт и останавливаем воспроизведение предыдущей анимации
+            const animationKey = definition.animations?.[entity.state];
+            if (!animationKey) {
+                sprite.setVisible(false);
+                if (attachment.animationKey !== null) sprite.stop();
+                attachment.animationKey = null;
+                return;
+            }
+            // Если анимация уже воспроизводится, не перезапускаем её
+            sprite.setVisible(true);
+            if (attachment.animationKey === animationKey) return;
+            attachment.animationKey = animationKey;
+            sprite.play(animationKey, true);
+        });
     }
 
     /** Размещает копии контура вокруг основного спрайта сущности. */
@@ -101,5 +129,6 @@ export class EntityRenderer {
     destroyView(view) {
         view.sprite.destroy();
         view.outlineSprites.forEach(({ sprite }) => sprite.destroy());
+        view.attachments.forEach(({ sprite }) => sprite.destroy());
     }
 }

@@ -61,6 +61,7 @@ export const RENDER = Object.freeze({
     DEFAULT_ORIGIN_Y: 1,
     DEFAULT_DEPTH: 10,
     MAP_DEPTH: 0,
+    DECORATION_DEPTH: 5,
     CLOUD_SPEED: 8,
     CLOUD_DIRECTION: 1,
 });

@@ -15,6 +15,10 @@ const tarmaFrames = (animation, count) => Object.freeze(
     Array.from({ length: count }, (_, index) => `${animation}_${String(index).padStart(2, '0')}`),
 );
 
+const bazookaFrames = (animation, count) => Object.freeze(
+    Array.from({ length: count }, (_, index) => `${animation}_${String(index).padStart(2, '0')}`),
+);
+
 export const ASSET_MANIFEST = Object.freeze([
     Object.freeze({ id: 'level1-bg', type: 'atlas', imageUrl: '/sprites/Mission1.png', dataUrl: '/sprites/mapMission1.json' }),
     Object.freeze({ id: 'clouds', type: 'image', imageUrl: '/sprites/assets/clouds2.png' }),
@@ -30,6 +34,12 @@ export const ASSET_MANIFEST = Object.freeze([
         type: 'atlas',
         imageUrl: '/sprites/player2/tarma/tarma-atlas.png',
         dataUrl: '/sprites/player2/tarma/tarma-atlas.json',
+    }),
+    Object.freeze({
+        id: 'soldier-bazooka-atlas',
+        type: 'atlas',
+        imageUrl: '/sprites/soldier-bazooka/soldier-bazooka-atlas.png',
+        dataUrl: '/sprites/soldier-bazooka/soldier-bazooka-atlas.json',
     }),
     Object.freeze({ id: 'soldier-run-sheet', type: 'mapped', imageUrl: '/sprites/solder/solder_run.png', frameMap: soldierRunFrames }),
     Object.freeze({ id: 'soldier-idle-sheet', type: 'mapped', imageUrl: '/sprites/solder/solder_stop.png', frameMap: soldierIdleFrames }),
@@ -65,6 +75,16 @@ export const ANIMATION_MANIFEST = Object.freeze([
     Object.freeze({ id: 'tarma-reload', textureKey: 'tarma-atlas', frames: tarmaFrames('reload', 7), frameRate: 10, repeat: 0 }),
     Object.freeze({ id: 'tarma-death-1', textureKey: 'tarma-atlas', frames: tarmaFrames('death_1', 18), frameRate: 12, repeat: 0 }),
     Object.freeze({ id: 'tarma-death-2', textureKey: 'tarma-atlas', frames: tarmaFrames('death_2', 6), frameRate: 12, repeat: 0 }),
+    Object.freeze({ id: 'bazooka-parachute-body', textureKey: 'soldier-bazooka-atlas', frames: bazookaFrames('airborne', 11), frameRate: 8, repeat: -1 }),
+    Object.freeze({ id: 'bazooka-parachute-attack', textureKey: 'soldier-bazooka-atlas', frames: bazookaFrames('jump_shoot', 8), frameRate: 8, repeat: 0 }),
+    Object.freeze({ id: 'bazooka-landing', textureKey: 'soldier-bazooka-atlas', frames: bazookaFrames('idle_carry_b', 6), frameRate: 6, repeat: 0 }),
+    Object.freeze({ id: 'bazooka-idle', textureKey: 'soldier-bazooka-atlas', frames: bazookaFrames('idle_carry_a', 6), frameRate: 4, repeat: -1 }),
+    Object.freeze({ id: 'bazooka-patrol', textureKey: 'soldier-bazooka-atlas', frames: bazookaFrames('walk_carry', 3), frameRate: 6, repeat: -1 }),
+    Object.freeze({ id: 'bazooka-alert', textureKey: 'soldier-bazooka-atlas', frames: bazookaFrames('run_aim', 11), frameRate: 10, repeat: -1 }),
+    Object.freeze({ id: 'bazooka-attack', textureKey: 'soldier-bazooka-atlas', frames: bazookaFrames('shoot', 3), frameRate: 8, repeat: 0 }),
+    Object.freeze({ id: 'bazooka-reload', textureKey: 'soldier-bazooka-atlas', frames: bazookaFrames('reload', 9), frameRate: 8, repeat: 0 }),
+    Object.freeze({ id: 'bazooka-parachute-descent', textureKey: 'soldier-bazooka-atlas', frames: bazookaFrames('parachute_descent', 9), frameRate: 6, repeat: -1 }),
+    Object.freeze({ id: 'bazooka-parachute-destroy', textureKey: 'soldier-bazooka-atlas', frames: bazookaFrames('parachute_destroy', 17), frameRate: 12, repeat: 0 }),
     Object.freeze({ id: 'soldier-idle', textureKey: 'soldier-idle-sheet', startFrame: 0, endFrame: 0, frameRate: 1, repeat: 0 }),
     Object.freeze({ id: 'soldier-patrol', textureKey: 'soldier-run-sheet', startFrame: 0, endFrame: 11, frameRate: 10, repeat: -1 }),
     Object.freeze({ id: 'soldier-attack', textureKey: 'soldier-attack-sheet', startFrame: 0, endFrame: 6, frameRate: 6, repeat: -1 }),
@@ -149,6 +169,47 @@ export const VISUAL_PROFILES = Object.freeze([
             [ACTOR_STATES.ATTACK]: 'soldier-attack',
             [ACTOR_STATES.DEAD]: Object.freeze(['soldier-death-1', 'soldier-death-2']),
         }),
+    }),
+    Object.freeze({
+        id: 'soldier-bazooka',
+        defaultTextureKey: 'soldier-bazooka-atlas',
+        defaultFrameKey: 'airborne_00',
+        nativeFacing: -1,
+        hitOutline: Object.freeze({
+            color: 0xff0000,
+            thickness: 1,
+            depthOffset: 1,
+        }),
+        origin: Object.freeze({ x: 0.5, y: 1 }),
+        depth: 10,
+        animations: Object.freeze({
+            [ACTOR_STATES.PARACHUTE]: 'bazooka-parachute-body',
+            [ACTOR_STATES.PARACHUTE_ATTACK]: 'bazooka-parachute-attack',
+            [ACTOR_STATES.LANDING]: 'bazooka-landing',
+            [ACTOR_STATES.IDLE]: 'bazooka-idle',
+            [ACTOR_STATES.PATROL]: 'bazooka-patrol',
+            [ACTOR_STATES.PATROL_WAIT]: 'bazooka-idle',
+            [ACTOR_STATES.ALERT]: 'bazooka-alert',
+            [ACTOR_STATES.ATTACK]: 'bazooka-attack',
+            [ACTOR_STATES.RELOAD]: 'bazooka-reload',
+            [ACTOR_STATES.DEAD]: Object.freeze(['soldier-death-1', 'soldier-death-2']),
+        }),
+        attachments: Object.freeze([
+            Object.freeze({
+                id: 'parachute',
+                textureKey: 'soldier-bazooka-atlas',
+                defaultFrameKey: 'parachute_descent_00',
+                offset: Object.freeze({ x: 0, y: -38 }),
+                origin: Object.freeze({ x: 0.5, y: 1 }),
+                depth: 9,
+                flipWithFacing: false,
+                animations: Object.freeze({
+                    [ACTOR_STATES.PARACHUTE]: 'bazooka-parachute-descent',
+                    [ACTOR_STATES.PARACHUTE_ATTACK]: 'bazooka-parachute-descent',
+                    [ACTOR_STATES.LANDING]: 'bazooka-parachute-destroy',
+                }),
+            }),
+        ]),
     }),
     Object.freeze({
         id: 'bullet',

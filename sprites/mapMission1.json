@@ -21,6 +21,13 @@
             "spriteSourceSize": { "x": 0, "y": 0, "w": 785, "h": 264 },
             "sourceSize": { "w": 785, "h": 264 }
         },
+        "village_continuation": {
+            "frame": { "x": 2511, "y": 16, "w": 1312, "h": 264 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 1312, "h": 264 },
+            "sourceSize": { "w": 1312, "h": 264 }
+        },
         "sky": {
             "frame": { "x": 1271, "y": 510, "w": 512, "h": 96 },
             "rotated": false,
@@ -35,6 +42,22 @@
             "trimmed": false,
             "spriteSourceSize": { "x": 0, "y": 0, "w": 297, "h": 119 },
             "sourceSize": { "w": 297, "h": 119 }
+        },
+        "towers": {
+            "comment": "кадр в атласе для башен",
+            "frame": { "x": 1084, "y": 651, "w": 300, "h": 297 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 300, "h": 297 },
+            "sourceSize": { "w": 300, "h": 297 }
+        },
+        "towers_2": {
+            "comment": "кадр в атласе для башен c лестницей",
+            "frame": { "x": 709, "y": 655, "w": 370, "h": 175 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 370, "h": 175 },
+            "sourceSize": { "w": 370, "h": 175 } 
         }
     },
     "meta": {

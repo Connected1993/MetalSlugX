@@ -71,6 +71,20 @@ def chroma_key(source: Image.Image, background: tuple[int, int, int]) -> Image.I
     return image
 
 
+def resolve_backgrounds(
+    definition: dict[str, Any],
+    default_background: tuple[int, int, int],
+) -> tuple[tuple[int, int, int], ...]:
+    """Return the primary and optional extra chroma-key colors for one state."""
+
+    colors = [definition.get("background", default_background)]
+    colors.extend(definition.get("additionalBackgrounds", []))
+    backgrounds = tuple(tuple(color) for color in colors)
+    if any(len(color) != 3 for color in backgrounds):
+        raise ValueError("Animation background colors must be RGB triples")
+    return backgrounds
+
+
 def build_palette(
     config: dict[str, Any],
     background: tuple[int, int, int],
@@ -193,6 +207,7 @@ def extract_animation(
 
     source_path = resolve_repo_path(definition.get("source", str(default_source.relative_to(ROOT))))
     source = image_cache.setdefault(source_path, Image.open(source_path).convert("RGBA"))
+    backgrounds = resolve_backgrounds(definition, background)
     frames: list[Image.Image] = []
     for index, values in enumerate(definition["rects"]):
         if len(values) != 4:
@@ -202,7 +217,9 @@ def extract_animation(
             raise ValueError(f"Invalid crop #{index}: {values}")
         if x + width > source.width or y + height > source.height:
             raise ValueError(f"Crop #{index} exceeds {source_path.relative_to(ROOT)}")
-        frame = chroma_key(source.crop((x, y, x + width, y + height)), background)
+        frame = source.crop((x, y, x + width, y + height))
+        for key_color in backgrounds:
+            frame = chroma_key(frame, key_color)
         remap_palette(frame, palette, mapping_cache)
         frames.append(normalize_frame(frame, frame_size))
     return frames
@@ -462,11 +479,11 @@ def build_contact_sheet(
 def validate_outputs(
     entries: list[tuple[str, str, Image.Image]],
     frame_size: tuple[int, int],
-    background: tuple[int, int, int],
+    animation_backgrounds: dict[str, tuple[tuple[int, int, int], ...]],
 ) -> None:
     """Validate size, transparency, content, and removed chroma-key pixels."""
 
-    for _, name, frame in entries:
+    for animation_name, name, frame in entries:
         if frame.size != frame_size:
             raise ValueError(f"{name} has unexpected size {frame.size}")
         alpha = frame.getchannel("A")
@@ -474,8 +491,9 @@ def validate_outputs(
             raise ValueError(f"{name} is empty")
         if alpha.getpixel((0, 0)) or alpha.getpixel((frame.width - 1, 0)):
             raise ValueError(f"{name} touches a top corner and may be misaligned")
+        backgrounds = animation_backgrounds[animation_name]
         for red, green, blue, pixel_alpha in frame.get_flattened_data():
-            if pixel_alpha and (red, green, blue) == background:
+            if pixel_alpha and (red, green, blue) in backgrounds:
                 raise ValueError(f"{name} retains an opaque chroma-key pixel")
 
 
@@ -502,8 +520,10 @@ def main() -> None:
     mapping_cache: dict[tuple[int, int, int], tuple[int, int, int]] = {}
     palette = build_palette(config, background, image_cache)
     animations: dict[str, list[Image.Image]] = {}
+    animation_backgrounds: dict[str, tuple[tuple[int, int, int], ...]] = {}
 
     for animation_name, definition in config["animations"].items():
+        animation_backgrounds[animation_name] = resolve_backgrounds(definition, background)
         if "bodyPartsCompose" in definition:
             frames = compose_body_parts_animation(
                 definition,
@@ -530,7 +550,7 @@ def main() -> None:
         animations[animation_name] = frames
 
     entries = save_frames(animations, frames_directory)
-    validate_outputs(entries, frame_size, background)
+    validate_outputs(entries, frame_size, animation_backgrounds)
     atlas_config = config.get("atlas", {})
     image_path, data_path = build_atlas(
         entries,

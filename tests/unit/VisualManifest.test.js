@@ -31,4 +31,22 @@ describe('visual manifest', () => {
             animation.frames.forEach(frame => expect(atlas.frames).toHaveProperty(frame));
         });
     });
+
+    it('references existing bazooka soldier and parachute atlas frames', () => {
+        const atlas = JSON.parse(readFileSync(
+            new URL('../../sprites/soldier-bazooka/soldier-bazooka-atlas.json', import.meta.url),
+            'utf8',
+        ));
+        const animations = ANIMATION_MANIFEST.filter(
+            animation => animation.textureKey === 'soldier-bazooka-atlas',
+        );
+        const profile = VISUAL_PROFILES.find(visual => visual.id === 'soldier-bazooka');
+
+        expect(profile?.defaultTextureKey).toBe('soldier-bazooka-atlas');
+        expect(profile?.attachments?.[0]?.id).toBe('parachute');
+        animations.forEach(animation => {
+            expect(animation.frames.length).toBeGreaterThan(0);
+            animation.frames.forEach(frame => expect(atlas.frames).toHaveProperty(frame));
+        });
+    });
 });

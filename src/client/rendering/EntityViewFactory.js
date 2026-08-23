@@ -27,8 +27,26 @@ export class EntityViewFactory {
             profile,
             sprite,
             outlineSprites: this.createOutlineSprites(entity, profile),
+            attachments: this.createAttachments(entity, profile),
             animationKey: null,
         };
+    }
+
+    /** Создаёт дополнительные визуальные слои, которые следуют за основной сущностью. */
+    createAttachments(entity, profile) {
+        return (profile.attachments ?? []).map(definition => ({
+            definition,
+            animationKey: null,
+            sprite: this.scene.add.sprite(
+                entity.x + (definition.offset?.x ?? 0),
+                entity.y + (definition.offset?.y ?? 0),
+                definition.textureKey,
+                definition.defaultFrameKey,
+            )
+                .setOrigin(definition.origin?.x ?? profile.origin.x, definition.origin?.y ?? profile.origin.y)
+                .setDepth(definition.depth ?? profile.depth - 1)
+                .setVisible(false),
+        }));
     }
     /** Создает скрытые копии спрайта для контура при получении урона */
     createOutlineSprites(entity, profile) {
