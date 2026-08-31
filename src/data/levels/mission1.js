@@ -47,6 +47,23 @@ export const MISSION_1 = Object.freeze({
             originY: 1,
             depth: 6,
             visible: true
+        }),
+        Object.freeze({
+            frame: 'bunker',
+            x: 2556,
+            y: 108,
+            originX: 0,
+            originY: 0,
+            depth: 6,
+            visible: true
+        }),
+    ]),
+    cameraZones: Object.freeze([
+        Object.freeze({
+            startX: 2512,
+            endX: 3823,
+            y: 0,
+            height: 248,
         })
     ]),
     bounds: Object.freeze({ x: 0, y: 0, width: 3824, height: 264 }),

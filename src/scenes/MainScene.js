@@ -91,7 +91,7 @@ export class MainScene extends Phaser.Scene {
         if (!snapshot) return;
         if (snapshot.levelId !== this.levelId) this.loadLevel(snapshot.levelId);
         this.entityRenderer.sync(snapshot);
-        this.cameraController.follow(this.entityRenderer.getCameraTargets());
+        this.cameraController.follow(this.entityRenderer.getCameraTargets(), deltaMs);
         this.hud.update(snapshot, this.playerId);
         if (this.mode === GAME_MODE.OFFLINE && snapshot.status === WORLD_STATES.FINISHED) {
             this.handleGameFinished({ events: snapshot.events });
@@ -131,7 +131,7 @@ export class MainScene extends Phaser.Scene {
         this.levelId = levelId;
         const level = this.definitions.getLevel(levelId);
         this.levelRenderer.render(level);
-        this.cameraController.setup(level.cameraBounds ?? level.bounds);
+        this.cameraController.setup(level.cameraBounds ?? level.bounds, level.cameraZones);
     }
 
     /** Показывает результат завершённой авторитетной симуляции. */

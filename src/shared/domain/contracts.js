@@ -63,6 +63,8 @@
  * @property {string} id
  * @property {string|null} nextLevelId
  * @property {{x:number,y:number,width:number,height:number}} bounds
+ * @property {{x:number,y:number,width:number,height:number}=} cameraBounds
+ * @property {Array<{startX:number,endX:number,y:number,height:number}>=} cameraZones
  * @property {{maxPlayerDistance:number,projectileActiveAreaWidth:number,completionDelayMs:number}} rules
  * @property {Array<Object>} playerSpawns
  * @property {Array<Object>} enemySpawns

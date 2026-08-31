@@ -66,6 +66,11 @@ export const RENDER = Object.freeze({
     CLOUD_DIRECTION: 1,
 });
 
+export const CAMERA = Object.freeze({
+    ZONE_TRANSITION_SPEED: 8,
+    MIN_VIEW_HEIGHT: 1,
+});
+
 export const HUD = Object.freeze({
     ICON_SIZE_PX: 18,
     ICON_GAP_PX: 4,

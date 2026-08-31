@@ -8,21 +8,21 @@
             "sourceSize": { "w": 1177, "h": 224 }
         },
         "village_main": {
-            "frame": { "x": 1177, "y": 16, "w": 689, "h": 264},
+            "frame": { "x": 1177, "y": 16, "w": 689, "h": 264, "y2": 16},
             "rotated": false,
             "trimmed": false,
-            "spriteSourceSize": { "x": 0, "y": 0, "w": 689, "h": 264 },
+            "spriteSourceSize": { "x": 0, "y": 0, "w": 689, "h": 264},
             "sourceSize": { "w": 689, "h": 264 }
         },
         "village_entrance": {
-            "frame": { "x": 1866, "y": 16, "w": 785, "h": 264 },
+            "frame": { "x": 1866, "y": 16, "w": 785, "h": 264, "y2": 16 },
             "rotated": false,
             "trimmed": false,
             "spriteSourceSize": { "x": 0, "y": 0, "w": 785, "h": 264 },
             "sourceSize": { "w": 785, "h": 264 }
         },
         "village_continuation": {
-            "frame": { "x": 2511, "y": 16, "w": 1312, "h": 264 },
+            "frame": { "x": 2511, "y": 16, "w": 1312, "h": 264, "y2": 16 },
             "rotated": false,
             "trimmed": false,
             "spriteSourceSize": { "x": 0, "y": 0, "w": 1312, "h": 264 },
@@ -58,6 +58,14 @@
             "trimmed": false,
             "spriteSourceSize": { "x": 0, "y": 0, "w": 370, "h": 175 },
             "sourceSize": { "w": 370, "h": 175 } 
+        },
+        "bunker": {
+            "comment": "кадр в атласе для бункера",
+            "frame": { "x":2474, "y":592, "w":93, "h": 139 },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {"x": 0, "y": 0, "w": 93, "h": 139},
+            "sourceSize": { "w": 93, "h": 139 }
         }
     },
     "meta": {
